@@ -273,6 +273,9 @@
   .choice-btn.wrong{background:var(--red-soft);border-color:#f0a49c;color:var(--red)}
   .choice-btn:disabled{cursor:default;opacity:.92}
   .quiz-input-row{display:flex;gap:9px;margin-top:16px}
+  .quiz-hint{margin-top:12px;background:var(--amber-soft);border:1px solid #f2d492;color:#7a3a06;border-radius:12px;padding:10px 13px;font-size:13.5px;font-weight:750;line-height:1.55}
+  .quiz-timer-row{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;font-weight:900;color:var(--red)}
+  .quiz-timer-row .progress-track{flex:1;margin:0}
   .quiz-input{
     flex:1;min-width:0;border:2px solid var(--border);border-radius:14px;padding:13px 15px;font-size:17px;outline:none;
   }
@@ -323,6 +326,9 @@
   .daily-word .dw-ex span{color:#8b978d}
   .daily-check{width:30px;height:30px;flex:0 0 auto;border-radius:50%;border:1.5px solid var(--border);background:#fff;color:#9aa79d;font-size:15px;font-weight:1000}
   .daily-check.on{background:var(--green);border-color:var(--green);color:#fff}
+  .daily-passage-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green-soft);border:1px solid #cfe6d7;border-radius:16px;padding:14px 16px;margin-bottom:12px;line-height:1.55}
+  .daily-passage-banner .dp-title{font-weight:950}
+  .daily-passage-banner .dp-sub{color:#4c6a58;font-size:13px;font-weight:700}
   @media (max-width:760px){
     .stat-grid{grid-template-columns:1fr 1fr}
     .choice-grid,.q-choices{grid-template-columns:1fr}
@@ -476,6 +482,13 @@
         <button type="button" class="mode-chip" data-count="20">20문제</button>
         <button type="button" class="mode-chip" data-count="30">30문제</button>
       </div>
+      <div class="mode-chips" id="diffChips">
+        <button type="button" class="mode-chip" data-diff="easy">쉽게</button>
+        <button type="button" class="mode-chip active" data-diff="normal">보통</button>
+        <button type="button" class="mode-chip" data-diff="hard">어렵게</button>
+        <button type="button" class="mode-chip" data-diff="challenge">도전</button>
+      </div>
+      <p class="sub" id="diffDesc">기본 방식입니다. 발음만 표시되고 성조 없이 입력해도 정답입니다.</p>
       <p class="sub" id="deckInfo"></p>
       <button type="button" class="search-btn" id="startQuizBtn">복습 시작</button>
     </div>
@@ -485,6 +498,7 @@
     <div class="study-card">
       <h3>읽기 지문</h3>
       <p class="sub">베트남어 글을 읽고 문제를 풀어보세요. 주제별로 지문이 바뀌고, 최고 점수가 저장됩니다.</p>
+      <div class="daily-passage-banner" id="dailyPassageBanner"></div>
       <div class="mode-chips" id="passageCatTabs"></div>
       <div class="mode-chips" id="passageTabs"></div>
       <details style="margin-top:6px">
@@ -1741,9 +1755,17 @@ const JOURNAL_KEY = "vietlink:journal:v1";
 const PASSAGE_BEST_KEY = "vietlink:passageBest:v1";
 const srsData = loadSrs();
 let studyMode = "meaning";
+let quizDifficulty = "normal";
+const DIFF_DESCS = {
+  easy: "힌트(발음·예문 해석·첫 글자)가 제공되고 성조가 달라도 정답으로 인정합니다.",
+  normal: "기본 방식입니다. 발음만 표시되고 성조 없이 입력해도 정답입니다.",
+  hard: "성조까지 정확히 써야 정답이고, 오답 선택지가 비슷한 단어들로 나옵니다. 발음 힌트도 없습니다.",
+  challenge: "매 문제 모드가 무작위로 바뀌고 성조 엄격·힌트 없음·문항당 30초 타이머가 걸립니다."
+};
 let quizCount = 10;
 let quizSession = null;
 let passageIdx = 0;
+let passageManualDate = "";
 let passageAnswers = {};
 let studyInited = false;
 
@@ -1803,11 +1825,23 @@ function shuffleArr(a){
   return arr;
 }
 function firstGloss(w){ return (w.ko || "").split("·")[0].trim(); }
-function pickDistractorWords(exclude, n){
+function pickDistractorWords(exclude, n, targetWord){
   const pool = allQuizWords().filter(function(x){
     return !(exclude && exclude.has(x));
   });
+  if((quizDifficulty === "hard" || quizDifficulty === "challenge") && targetWord){
+    const samePos = shuffleArr(pool.filter(function(x){ return x.pos === targetWord.pos; }));
+    const rest = shuffleArr(pool.filter(function(x){ return x.pos !== targetWord.pos; }));
+    return samePos.concat(rest).slice(0, n);
+  }
   return shuffleArr(pool).slice(0, n);
+}
+function hintFor(w, mode){
+  if(quizDifficulty !== "easy") return "";
+  if(mode === "spelling") return "첫 글자: " + w.vi.slice(0, 1);
+  if(mode === "cloze") return "뜻: " + firstGloss(w);
+  if(mode === "syn" || mode === "ant") return "뜻: " + w.ko;
+  return w.exKo ? ("예문 해석 힌트: " + w.exKo) : "";
 }
 function quizPool(){
   const now = Date.now();
@@ -1824,30 +1858,31 @@ function blankSentence(ex, vi){
   return esc(ex.slice(0, i)) + '<span class="blank">_____</span>' + esc(ex.slice(i + vi.length));
 }
 function makeQuestion(w, mode){
+  const pronPart = (quizDifficulty === "hard" || quizDifficulty === "challenge") ? "" : "/" + esc(w.pron) + "/ · ";
   if(mode === "syn" || mode === "ant"){
     const rel = mode === "syn" ? w.synWords : w.antWords;
     const correctWord = rel[Math.floor(Math.random() * rel.length)];
     const excl = new Set([w, correctWord].concat(rel));
-    const distr = pickDistractorWords(excl, 3);
+    const distr = pickDistractorWords(excl, 3, w);
     const choices = shuffleArr([{label:correctWord.vi, correct:true}].concat(
       distr.map(function(x){ return {label:x.vi, correct:false}; })
     ));
     return {
       word:w, mode:mode, input:false,
       title: mode === "syn" ? "동의어를 고르세요" : "반의어를 고르세요",
-      mainHtml: esc(w.vi), sub: "/" + esc(w.pron) + "/ · " + esc(w.pos),
+      mainHtml: esc(w.vi), sub: pronPart + esc(w.pos), hint: hintFor(w, mode),
       choices: choices
     };
   }
   if(mode === "cloze"){
-    const distr = pickDistractorWords(new Set([w]), 3);
+    const distr = pickDistractorWords(new Set([w]), 3, w);
     const choices = shuffleArr([{label:w.vi, correct:true}].concat(
       distr.map(function(x){ return {label:x.vi, correct:false}; })
     ));
     return {
       word:w, mode:mode, input:false,
       title: "빈칸에 들어갈 단어를 고르세요",
-      mainHtml: blankSentence(w.ex, w.vi), sub: "", sentence: true,
+      mainHtml: blankSentence(w.ex, w.vi), sub: "", hint: hintFor(w, mode), sentence: true,
       choices: choices
     };
   }
@@ -1855,7 +1890,7 @@ function makeQuestion(w, mode){
     return {
       word:w, mode:mode, input:true, choices:[],
       title: "베트남어로 쓰세요",
-      mainHtml: esc(firstGloss(w)), sub: esc(w.pos) + " · 성조까지 정확히 입력해 보세요"
+      mainHtml: esc(firstGloss(w)), sub: esc(w.pos) + " · 성조까지 정확히 입력해 보세요", hint: hintFor(w, mode)
     };
   }
   const distr = pickDistractorWords(new Set([w]), 3);
@@ -1866,12 +1901,22 @@ function makeQuestion(w, mode){
     word:w, mode:mode, input:false,
     title: mode === "listening" ? "듣고 뜻을 고르세요" : "한국어 뜻을 고르세요",
     mainHtml: mode === "listening" ? "소리를 듣고 고르세요" : esc(w.vi),
-    sub: mode === "listening" ? "" : "/" + esc(w.pron) + "/ · " + esc(w.pos),
+    sub: mode === "listening" ? "" : pronPart + esc(w.pos), hint: hintFor(w, mode),
     choices: choices
   };
 }
 function buildQuestions(mode, count){
   let pool = quizPool();
+  if(quizDifficulty === "challenge"){
+    return shuffleArr(pool).slice(0, Math.min(count, pool.length)).map(function(w){
+      const opts = ["meaning", "spelling", "listening"];
+      if(w.synWords.length) opts.push("syn");
+      if(w.antWords.length) opts.push("ant");
+      if(w.ex && w.ex.toLowerCase().indexOf(w.vi.toLowerCase()) >= 0) opts.push("cloze");
+      const m = opts[Math.floor(Math.random() * opts.length)];
+      return makeQuestion(w, m);
+    });
+  }
   if(mode === "syn") pool = pool.filter(function(w){ return w.synWords.length > 0; });
   if(mode === "ant") pool = pool.filter(function(w){ return w.antWords.length > 0; });
   if(mode === "cloze") pool = pool.filter(function(w){ return w.ex && w.ex.toLowerCase().indexOf(w.vi.toLowerCase()) >= 0; });
@@ -1909,27 +1954,53 @@ function quizFeedbackHtml(q){
     ? ("예문: " + esc(w.ex) + "<br><span style='color:#66756a'>" + esc(w.exKo) + "</span>")
     : "";
   const last = quizSession.idx + 1 >= quizSession.questions.length;
-  return '<div class="feedback-box ' + (ok ? "ok" : "no") + '"><b>' + (ok ? "정답입니다" : "틀렸습니다") + "</b><br>" +
+  return '<div class="feedback-box ' + (ok ? "ok" : "no") + '"><b>' + (quizSession.timedOut ? "시간 초과! 틀렸습니다" : (ok ? "정답입니다" : "틀렸습니다")) + "</b><br>" +
     toneNote +
     "정답: <b>" + esc(w.vi) + "</b> — " + esc(w.ko) + "<br>" +
     relLine + exHtml +
     '<div style="margin-top:12px"><button type="button" class="search-btn" data-action="quizNext">' +
     (last ? "결과 보기" : "다음 문제") + "</button></div></div>";
 }
+let quizTimerId = null;
+function clearQuizTimer(){
+  if(quizTimerId){ clearInterval(quizTimerId); quizTimerId = null; }
+}
+function startQuizTimer(){
+  clearQuizTimer();
+  const bar = document.getElementById("quizTimerBar");
+  const txt = document.getElementById("quizTimerText");
+  if(!bar || !txt || !quizSession || quizSession.answered) return;
+  const deadline = Date.now() + 30000;
+  quizTimerId = setInterval(function(){
+    if(!quizSession || quizSession.answered){ clearQuizTimer(); return; }
+    const left = Math.max(0, deadline - Date.now());
+    txt.textContent = Math.ceil(left / 1000);
+    bar.style.width = (left / 30000 * 100) + "%";
+    if(left <= 0){
+      quizSession.timedOut = true;
+      handleQuizAnswer(false, -1, "");
+    }
+  }, 200);
+}
 function renderQuizQuestion(){
   const s = quizSession;
   if(!s) return;
+  clearQuizTimer();
   const q = s.questions[s.idx];
   const total = s.questions.length;
   const pct = Math.round(((s.idx + (s.answered ? 1 : 0)) / total) * 100);
   let html = "";
   html += '<div class="quiz-top"><span>' + (s.idx + 1) + " / " + total + '</span><span>맞힌 문제 ' + s.score + "</span></div>";
   html += '<div class="progress-track"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
+  if(quizDifficulty === "challenge" && !s.answered){
+    html += '<div class="quiz-timer-row"><span>도전 타이머</span><div class="progress-track"><div class="progress-bar" id="quizTimerBar" style="width:100%;background:var(--red)"></div></div><b><span id="quizTimerText">30</span>초</b></div>';
+  }
   html += '<div class="quiz-prompt-title">' + esc(q.title) + "</div>";
   html += q.sentence
     ? ('<div class="quiz-sentence">' + q.mainHtml + "</div>")
     : ('<div class="quiz-prompt-main">' + q.mainHtml + "</div>");
   if(q.sub) html += '<div class="quiz-prompt-sub">' + q.sub + "</div>";
+  if(q.hint) html += '<div class="quiz-hint">힌트: ' + esc(q.hint) + "</div>";
   if(q.mode === "listening"){
     html += '<div style="margin-top:12px"><button type="button" class="copy-btn" data-action="quizSpeak">다시 듣기</button></div>';
   }
@@ -1955,12 +2026,14 @@ function renderQuizQuestion(){
   if(q.mode === "listening" && !s.answered){
     setTimeout(function(){ speakWord(q.word.vi); }, 350);
   }
+  if(quizDifficulty === "challenge" && !s.answered) startQuizTimer();
   if(q.input && !s.answered){
     const inp = document.getElementById("quizInput");
     if(inp) inp.focus();
   }
 }
 function handleQuizAnswer(correct, chosenIdx, inputVal){
+  clearQuizTimer();
   const s = quizSession;
   if(!s || s.answered) return;
   s.answered = true;
@@ -1980,12 +2053,16 @@ function submitSpelling(){
   const val = inp.value.trim();
   if(!val) return;
   const q = s.questions[s.idx];
-  handleQuizAnswer(normalize(val) === normalize(q.word.vi), -1, val);
+  const strictSpelling = (quizDifficulty === "hard" || quizDifficulty === "challenge");
+  handleQuizAnswer(
+    strictSpelling ? (val.toLowerCase() === q.word.vi.toLowerCase()) : (normalize(val) === normalize(q.word.vi)),
+    -1, val
+  );
 }
 function nextQuizQuestion(){
   const s = quizSession;
   if(!s) return;
-  s.idx++; s.answered = false; s.chosen = -1; s.lastInput = ""; s.lastCorrect = false;
+  s.idx++; s.answered = false; s.chosen = -1; s.lastInput = ""; s.lastCorrect = false; s.timedOut = false;
   if(s.idx >= s.questions.length) showQuizResult();
   else renderQuizQuestion();
 }
@@ -2528,7 +2605,7 @@ function generateQuestionsForText(text){
   const qs = picks.map(function(w){
     const sen = sentences.find(function(s){ return s.toLowerCase().indexOf(w.vi.toLowerCase()) >= 0; }) || "";
     const blanked = sen ? sen.replace(new RegExp(escapeRegExp(w.vi), "i"), "_____") : "_____";
-    const distr = pickDistractorWords(new Set([w]), 3);
+    const distr = pickDistractorWords(new Set([w]), 3, w);
     const labels = shuffleArr([w.vi].concat(distr.map(function(x){ return x.vi; })));
     return {
       q: "빈칸에 들어갈 말을 고르세요. " + blanked,
@@ -2582,6 +2659,8 @@ function importCustomPassage(){
   renderPassageCats();
   renderPassageTabs();
   renderPassage();
+  passageManualDate = todayKey();
+  renderDailyPassageBanner();
   titleEl.value = "";
   textEl.value = "";
   if(msgEl) msgEl.textContent = "지문이 추가됐어요. 위 목록에서 선택할 수 있습니다.";
@@ -2589,8 +2668,10 @@ function importCustomPassage(){
 function deleteCustomPassage(id){
   customPassages = customPassages.filter(function(p){ return p.id !== id; });
   saveCustomPassages();
-  passageCat = "전체";
-  passageIdx = 0;
+  passageIdx = dailyPassageIndex();
+  passageCat = (allPassages()[passageIdx] && allPassages()[passageIdx].cat) || "전체";
+  passageManualDate = "";
+  renderDailyPassageBanner();
   renderPassageCats();
   renderPassageTabs();
   renderPassage();
@@ -2602,6 +2683,26 @@ function renderPassageCats(){
   el.innerHTML = cats.map(function(c){
     return '<button type="button" class="mode-chip' + (c === passageCat ? " active" : "") + '" data-passage-cat="' + esc(c) + '">' + esc(c) + "</button>";
   }).join("");
+}
+function dailyPassageIndex(){
+  const all = allPassages();
+  if(!all.length) return 0;
+  const dayNum = realDayNumNow();
+  return ((dayNum % all.length) + all.length) % all.length;
+}
+function renderDailyPassageBanner(){
+  const el = document.getElementById("dailyPassageBanner");
+  if(!el) return;
+  const all = allPassages();
+  if(!all.length){ el.innerHTML = ""; return; }
+  const idx = dailyPassageIndex();
+  const p = all[idx];
+  const d = new Date();
+  const isToday = passageIdx === idx;
+  el.innerHTML =
+    '<div><span class="dp-title">오늘의 지문</span> <span class="dp-sub">' + d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 · 매일 자동으로 바뀝니다</span><br>" +
+    '<span class="dp-sub">' + esc(p.titleKo) + " — " + esc(p.titleVi) + "</span></div>" +
+    '<button type="button" class="search-btn" data-action="dailyPassage"' + (isToday ? " disabled style=\"opacity:.55\"" : "") + ">" + (isToday ? "읽는 중" : "오늘 지문 읽기") + "</button>";
 }
 function renderPassageTabs(){
   const el = document.getElementById("passageTabs");
@@ -2779,6 +2880,16 @@ function initStudy(){
     if(!t.closest) return;
     const tab = t.closest("[data-view-tab]");
     if(tab){ switchView(tab.getAttribute("data-view-tab")); return; }
+    const diffChip = t.closest("[data-diff]");
+    if(diffChip){
+      quizDifficulty = diffChip.getAttribute("data-diff");
+      document.querySelectorAll("#diffChips .mode-chip").forEach(function(b){
+        b.classList.toggle("active", b === diffChip);
+      });
+      const d = document.getElementById("diffDesc");
+      if(d) d.textContent = DIFF_DESCS[quizDifficulty] || "";
+      return;
+    }
     const modeChip = t.closest("[data-mode]");
     if(modeChip){
       studyMode = modeChip.getAttribute("data-mode");
@@ -2801,9 +2912,11 @@ function initStudy(){
       const all = allPassages();
       const first = all.findIndex(function(p){ return passageCat === "전체" || (p.cat || "일상") === passageCat; });
       passageIdx = first >= 0 ? first : 0;
+      passageManualDate = todayKey();
       renderPassageCats();
       renderPassageTabs();
       renderPassage();
+      renderDailyPassageBanner();
       return;
     }
     const delP = t.closest("[data-del-passage]");
@@ -2831,8 +2944,10 @@ function initStudy(){
     const pTab = t.closest("[data-passage-tab]");
     if(pTab){
       passageIdx = parseInt(pTab.getAttribute("data-passage-tab"), 10) || 0;
+      passageManualDate = todayKey();
       renderPassageTabs();
       renderPassage();
+      renderDailyPassageBanner();
       return;
     }
     const pChoice = t.closest("[data-passage-choice]");
@@ -2910,6 +3025,19 @@ function initStudy(){
       }
       return;
     }
+    if(act && act.getAttribute("data-action") === "dailyPassage"){
+      passageIdx = dailyPassageIndex();
+      const dp = allPassages()[passageIdx];
+      passageCat = (dp && dp.cat) || "전체";
+      passageManualDate = todayKey();
+      renderDailyPassageBanner();
+      renderPassageCats();
+      renderPassageTabs();
+      renderPassage();
+      const pb = document.getElementById("passageBody");
+      if(pb) pb.scrollIntoView({behavior:"smooth", block:"start"});
+      return;
+    }
     if(act && quizSession){
       const a = act.getAttribute("data-action");
       if(a === "quizSpeak") speakWord(quizSession.questions[quizSession.idx].word.vi);
@@ -2942,11 +3070,28 @@ function initStudy(){
   });
   renderDashboard();
   renderDailyWords();
-  setInterval(function(){ if(todayKey() !== dailyRenderedDate) renderDailyWords(); }, 60000);
+  setInterval(function(){
+    if(todayKey() !== dailyRenderedDate) renderDailyWords();
+    renderDailyPassageBanner();
+    if(passageManualDate !== todayKey()){
+      const di = dailyPassageIndex();
+      if(di !== passageIdx){
+        passageIdx = di;
+        passageCat = (allPassages()[di] && allPassages()[di].cat) || "전체";
+        renderPassageCats();
+        renderPassageTabs();
+        renderPassage();
+        renderDailyPassageBanner();
+      }
+    }
+  }, 60000);
   renderStructLevels();
   renderStructCats();
   renderStructures();
   renderExpressions();
+  passageIdx = dailyPassageIndex();
+  passageCat = (allPassages()[passageIdx] && allPassages()[passageIdx].cat) || "전체";
+  renderDailyPassageBanner();
   renderPassageCats();
   renderPassageTabs();
   renderPassage();
