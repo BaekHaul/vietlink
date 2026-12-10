@@ -1,0 +1,33 @@
+{
+  "name": "VietLink 베트남어-한국어 사전",
+  "short_name": "VietLink",
+  "description": "한국어와 베트남어로 검색하고 동의어·반의어를 확인하며 B2 복습 퀴즈와 읽기 학습까지 할 수 있는 베트남어 학습 앱",
+  "lang": "ko",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff6ea",
+  "theme_color": "#0b5d3b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
