@@ -955,17 +955,21 @@ function sectionLinkTerms(section, heading){
 }
 function sectionGlosses(section){
   const lines = section.split("\n");
+  function collect(pool){
+    const out = [];
+    for(let i = 0; i < pool.length; i++){
+      if(i > 0 && /^===\s*[^=][^=]*===/.test(pool[i])) break;
+      if(/^#\s+/.test(pool[i])) out.push(pool[i]);
+      if(out.length >= 4) break;
+    }
+    return out;
+  }
   let start = -1;
   for(let i = 0; i < lines.length; i++){
     if(/^===\s*(Adjective|Noun|Verb|Adverb|Pronoun|Numeral|Interjection|Preposition|Conjunction|Particle)\s*===/.test(lines[i])){ start = i; break; }
   }
-  const pool = start >= 0 ? lines.slice(start) : lines;
-  const out = [];
-  for(let i = 0; i < pool.length; i++){
-    if(i > 0 && /^===\s*[^=][^=]*===/.test(pool[i])) break;
-    if(/^#\s+/.test(pool[i])) out.push(pool[i]);
-    if(out.length >= 4) break;
-  }
+  let out = start >= 0 ? collect(lines.slice(start)) : [];
+  if(!out.length) out = collect(lines);
   return out
     .map(function(line){ return cleanWiki(line.replace(/^#\s+/, "")); })
     .filter(function(t){ return t.length > 1 && t.length < 240; })
@@ -1215,7 +1219,13 @@ async function buildInfoByVi(term){
   const antKo = koEntry ? koEntry.ant : [];
   const synKoPairs = await translatePairs(synKo, "ko", "vi", cleanMmViCandidate, 2);
   const antKoPairs = await translatePairs(antKo, "ko", "vi", cleanMmViCandidate, 2);
-  const enGlossesKo = await translateTexts(viEntry ? viEntry.glosses.slice(0, 2) : [], "en", "ko", cleanMmKoCandidate);
+  let enGlossesKo = await translateTexts(viEntry ? viEntry.glosses.slice(0, 2) : [], "en", "ko", cleanMmKoCandidate);
+  if(!enGlossesKo.filter(Boolean).length || enGlossesKo.filter(Boolean).every(function(x){ return x.trim().length <= 2; })){
+    if(viDefs.length){
+      const vt = (await translateTexts([viDefs[0]], "vi", "ko", null))[0] || "";
+      if(vt) enGlossesKo = [vt];
+    }
+  }
   let localizedExamples = await localizeExamples(viEntry ? viEntry.examples : [], "vi");
   localizedExamples = await supplementExamples(localizedExamples, viTitle);
   localizedExamples = await normalizeExamples(localizedExamples);
