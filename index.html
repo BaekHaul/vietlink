@@ -1271,9 +1271,16 @@ async function buildInfoByKo(term){
   let bestViScore = -999;
   const koGlossWords = new Set(((koEntry && koEntry.glosses) || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(function(x){ return x.length > 2; }));
   for(let i = 0; i < Math.min(viCands.length, 6); i++){
-    const e = await safeCall(function(){ return enWikiFind(viCands[i], "Vietnamese", "vi"); }, null);
+    const cand = viCands[i];
+    let e = await safeCall(function(){ return enWikiFind(cand, "Vietnamese", "vi"); }, null);
+    if(!e || !e.hasLang){
+      const lowerFirst = cand.charAt(0).toLowerCase() + cand.slice(1);
+      if(lowerFirst !== cand){
+        e = await safeCall(function(){ return enWikiFind(lowerFirst, "Vietnamese", "vi"); }, null);
+      }
+    }
     if(!e || !e.hasLang) continue;
-    if(normalize(e.title) !== normalize(viCands[i])) continue;
+    if(normalize(e.title) !== normalize(cand)) continue;
     const words = (e.glosses || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean);
     let score = -i;
     words.forEach(function(wd){ if(koGlossWords.has(wd)) score += 10; });
