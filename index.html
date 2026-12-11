@@ -1034,7 +1034,7 @@ async function enWikiFind(title, langName, code){
   const titles = await wikiSearchTitles(title);
   let tried = 0;
   for(let i = 0; i < titles.length; i++){
-    if(titles[i].toLowerCase() === String(title).toLowerCase()) continue;
+    if(normalize(titles[i]) !== normalize(title)) continue;
     if(tried >= 4) break;
     tried++;
     const cand = await enWikiParse(titles[i], langName, code);
@@ -1166,7 +1166,7 @@ async function myMemory(text, from, to){
   return {main: main.trim(), matches: matches};
 }
 function cleanMmViCandidate(s){
-  let t = String(s || "").trim().replace(/\.$/, "").trim();
+  let t = String(s || "").trim().replace(/[.!?,]+$/, "").trim();
   t = t.replace(/\s+quá$/i, "").trim();
   const words = t.split(/\s+/).filter(Boolean);
   if(!t || words.length > 4 || t.length > 45) return "";
@@ -1259,13 +1259,25 @@ async function buildInfoByKo(term){
   const koEntry = await safeCall(function(){ return enWikiFind(term, "Korean", "ko"); },
     {title:term, hasLang:false, syn:[], ant:[], glosses:[], examples:[], posLabel:"", translations:[]});
   const koDefs = await defsFromWiki("ko", term);
-  const viCands = dedupTerms(
-    [cleanMmViCandidate(mm.main)].concat(koEntry ? koEntry.translations : [])
+  const mmCands = dedupTerms(
+    [cleanMmViCandidate(mm.main)]
+      .concat((mm.matches || []).reduce(function(acc, m){
+        return acc.concat(String(m).split(/[.?!]/).map(function(s){ return cleanMmViCandidate(s.trim()); }));
+      }, []))
+      .filter(Boolean)
   );
+  const viCands = dedupTerms(mmCands.concat(koEntry ? koEntry.translations : []));
   let viEntry = null;
-  for(let i = 0; i < viCands.slice(0, 3).length; i++){
+  let bestViScore = -999;
+  const koGlossWords = new Set(((koEntry && koEntry.glosses) || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(function(x){ return x.length > 2; }));
+  for(let i = 0; i < Math.min(viCands.length, 6); i++){
     const e = await safeCall(function(){ return enWikiFind(viCands[i], "Vietnamese", "vi"); }, null);
-    if(e.hasLang){ viEntry = e; break; }
+    if(!e || !e.hasLang) continue;
+    if(normalize(e.title) !== normalize(viCands[i])) continue;
+    const words = (e.glosses || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    let score = -i;
+    words.forEach(function(wd){ if(koGlossWords.has(wd)) score += 10; });
+    if(score > bestViScore){ bestViScore = score; viEntry = e; }
   }
   const viTitle = viEntry ? viEntry.title : (viCands[0] || "");
   const viDefs = viTitle ? await defsFromWiki("vi", viTitle) : [];
