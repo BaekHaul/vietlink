@@ -1284,6 +1284,7 @@ async function buildInfoByKo(term){
     const words = (e.glosses || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean);
     let score = -i;
     words.forEach(function(wd){ if(koGlossWords.has(wd)) score += 10; });
+    if(/[^\x00-\x7F]/.test(cand)) score += 15;
     if(score > bestViScore){ bestViScore = score; viEntry = e; }
   }
   const viTitle = viEntry ? viEntry.title : (viCands[0] || "");
