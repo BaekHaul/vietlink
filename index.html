@@ -773,6 +773,7 @@ function searchWords(qRaw){
       if(wv === rawQ) bonus = 25;
       else if(rawHasTone && wv.indexOf(rawQ) === 0) bonus = 10;
       else if(rawHasTone && wv.indexOf(rawQ) >= 0) bonus = 5;
+      else if(firstGloss(w) === rawQ) bonus = 15;
     }
     return {w:w, s:scoreWord(w, q) + bonus};
   })
@@ -2214,8 +2215,54 @@ function dailyWordsForDayNum(dayNum){
   for(let i = 0; i < perDay; i++) out.push(order[(start + i) % order.length]);
   return out;
 }
+const DAILY_SEL_KEY = "vietlink:dailySelection:v1";
+let dailySelectionMap = (function(){
+  try{
+    const v = JSON.parse(localStorage.getItem(DAILY_SEL_KEY) || "{}");
+    return (v && typeof v === "object") ? v : {};
+  }catch(e){ return {}; }
+})();
+function saveDailySelection(){
+  const keys = Object.keys(dailySelectionMap).sort();
+  while(keys.length > 7){ const k = keys.shift(); delete dailySelectionMap[k]; }
+  try{ localStorage.setItem(DAILY_SEL_KEY, JSON.stringify(dailySelectionMap)); }catch(e){}
+}
+function computeDailySelection(){
+  const dayNum = realDayNumNow() + dailyAdvances;
+  const checkedCount = {};
+  Object.keys(dailyDoneMap).forEach(function(k){
+    (dailyDoneMap[k] || []).forEach(function(n){ checkedCount[n] = (checkedCount[n] || 0) + 1; });
+  });
+  function tierOf(w){
+    const norm = normalize(w.vi);
+    const r = srsData[norm];
+    const reps = r ? (r.reps || 0) : 0;
+    const seen = r ? (r.seen || 0) : 0;
+    const cc = checkedCount[norm] || 0;
+    if(reps >= 3 || cc >= 3) return 2;
+    if(seen > 0 || cc > 0) return 1;
+    return 0;
+  }
+  const tiers = [[], [], []];
+  allQuizWords().forEach(function(w){ tiers[tierOf(w)].push(w); });
+  const ordered = seededShuffle(tiers[0], (dayNum * 31 + 7) >>> 0)
+    .concat(seededShuffle(tiers[1], (dayNum * 17 + 3) >>> 0))
+    .concat(seededShuffle(tiers[2], (dayNum * 13 + 5) >>> 0));
+  return ordered.slice(0, 30);
+}
 function dailyWords30(){
-  return dailyWordsForDayNum(realDayNumNow() + dailyAdvances);
+  const key = dailyBatchKey();
+  const saved = dailySelectionMap[key];
+  if(saved && saved.length){
+    const byVi = new Map();
+    allQuizWords().forEach(function(w){ byVi.set(w.vi, w); });
+    const out = saved.map(function(vi){ return byVi.get(vi); }).filter(Boolean);
+    if(out.length === 30) return out;
+  }
+  const computed = computeDailySelection();
+  dailySelectionMap[key] = computed.map(function(w){ return w.vi; });
+  saveDailySelection();
+  return computed;
 }
 function renderDailyWords(){
   const grid = document.getElementById("dailyWordGrid");
@@ -2224,7 +2271,7 @@ function renderDailyWords(){
   while(guard < 5){
     const k = dailyBatchKey();
     const doneNow = new Set(dailyDoneMap[k] || []);
-    const cur = dailyWordsForDayNum(realDayNumNow() + dailyAdvances);
+    const cur = dailyWords30();
     if(cur.length && cur.every(function(w){ return doneNow.has(normalize(w.vi)); })){
       dailyAdvances++; saveDailyAdvances(); dailyAdvanceNotice = true; guard++;
     } else break;
@@ -2235,7 +2282,7 @@ function renderDailyWords(){
   const doneSet = new Set(dailyDoneMap[dailyBatchKey()] || []);
   const d = new Date();
   const labelEl = document.getElementById("dailyDateLabel");
-  if(labelEl) labelEl.textContent = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 · 오늘의 단어 30 (매일 자동으로 바뀝니다)";
+  if(labelEl) labelEl.textContent = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 · 오늘의 단어 30 (매일 자동으로 바뀌고, 외운 단어는 뒤로 밀립니다)";
   const progText = document.getElementById("dailyProgressText");
   if(progText) progText.textContent = (dailyAdvanceNotice ? "이전 묶음 완료! 새 묶음으로 넘어갔어요. " : "") + doneSet.size + " / 30 외웠어요" + (doneSet.size >= 30 ? " — 오늘 분 완료!" : "");
   dailyAdvanceNotice = false;
