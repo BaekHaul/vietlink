@@ -735,6 +735,14 @@ function resolve(list){
 }
 WORDS.forEach(function(w){ w.synWords = resolve(w.synRaw); w.antWords = resolve(w.antRaw); });
 
+function koStem(s){
+  const ends = ["입니다", "습니다", "합니다", "해요", "하세요", "세요", "돼요", "어요", "아요", "돼", "요", "어", "아", "다"];
+  for(let i = 0; i < ends.length; i++){
+    const e = ends[i];
+    if(s.length > e.length && s.slice(s.length - e.length) === e) return s.slice(0, s.length - e.length);
+  }
+  return s;
+}
 function scoreWord(w, q){
   if(!q) return 0;
   const vi = normalize(w.vi), ko = normalize(w.ko);
@@ -744,8 +752,9 @@ function scoreWord(w, q){
   else if(vi.includes(q)) s = Math.max(s, 64);
   const toks = ko.split(/[^a-z0-9\uac00-\ud7a3]+/).filter(Boolean);
   if(toks.indexOf(q) >= 0) s = Math.max(s, 94);
-  else if(toks.some(function(t){ return t.startsWith(q) || q.startsWith(t); })) s = Math.max(s, 76);
-  else if(ko.includes(q)) s = Math.max(s, 58);
+  else if(toks.some(function(t){ return t.length >= 2 && t.indexOf(q) === 0; })) s = Math.max(s, 76);
+  else if(toks.some(function(t){ return koStem(t) === koStem(q); })) s = Math.max(s, 88);
+  else if(q.length >= 3 && ko.includes(q)) s = Math.max(s, 40);
   if(s === 0){
     const rel = w.synWords.concat(w.antWords);
     if(rel.some(function(r){ return normalize(r.vi) === q || normalize(r.ko).includes(q); })) s = 34;
@@ -756,8 +765,15 @@ function searchWords(qRaw){
   const q = normalize(qRaw);
   if(!q) return [];
   const rawQ = String(qRaw || "").trim().toLowerCase();
+  const rawHasTone = /[^\x00-\x7F]/.test(rawQ) && !/[\uac00-\ud7a3]/.test(rawQ);
   return WORDS.map(function(w){
-    const bonus = (rawQ && w.vi.toLowerCase() === rawQ) ? 25 : 0;
+    let bonus = 0;
+    if(rawQ){
+      const wv = w.vi.toLowerCase();
+      if(wv === rawQ) bonus = 25;
+      else if(rawHasTone && wv.indexOf(rawQ) === 0) bonus = 10;
+      else if(rawHasTone && wv.indexOf(rawQ) >= 0) bonus = 5;
+    }
     return {w:w, s:scoreWord(w, q) + bonus};
   })
     .filter(function(x){ return x.s > 0; })
@@ -1018,7 +1034,7 @@ async function enWikiFind(title, langName, code){
   const titles = await wikiSearchTitles(title);
   let tried = 0;
   for(let i = 0; i < titles.length; i++){
-    if(normalize(titles[i]) === normalize(title)) continue;
+    if(titles[i].toLowerCase() === String(title).toLowerCase()) continue;
     if(tried >= 4) break;
     tried++;
     const cand = await enWikiParse(titles[i], langName, code);
