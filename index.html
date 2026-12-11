@@ -1893,9 +1893,9 @@ let studyMode = "meaning";
 let quizDifficulty = "normal";
 let quizRegion = "all";
 const DIFF_DESCS = {
-  easy: "힌트(발음·예문 해석·첫 글자)가 제공되고 성조가 달라도 정답으로 인정합니다.",
+  easy: "힌트와 발음이 제공되고 선택지는 3개뿐입니다. 틀려도 한 번 더 고를 수 있습니다.",
   normal: "기본 방식입니다. 발음만 표시되고 성조 없이 입력해도 정답입니다.",
-  hard: "성조까지 정확히 써야 정답이고, 오답 선택지가 비슷한 단어들로 나옵니다. 발음 힌트도 없습니다.",
+  hard: "선택지 5개에 비슷한 오답이 나오고, 발음·힌트 없이 성조까지 정확히 맞혀야 합니다.",
   challenge: "매 문제 모드가 무작위로 바뀌고 성조 엄격·힌트 없음·문항당 30초 타이머가 걸립니다."
 };
 let quizCount = 10;
@@ -1961,16 +1961,36 @@ function shuffleArr(a){
   return arr;
 }
 function firstGloss(w){ return (w.ko || "").split("·")[0].trim(); }
+function distractorCount(){
+  if(quizDifficulty === "easy") return 2;
+  if(quizDifficulty === "hard") return 4;
+  return 3;
+}
 function pickDistractorWords(exclude, n, targetWord){
   const pool = allQuizWords().filter(function(x){
     return !(exclude && exclude.has(x));
   });
+  let ordered;
   if((quizDifficulty === "hard" || quizDifficulty === "challenge") && targetWord){
-    const samePos = shuffleArr(pool.filter(function(x){ return x.pos === targetWord.pos; }));
-    const rest = shuffleArr(pool.filter(function(x){ return x.pos !== targetWord.pos; }));
-    return samePos.concat(rest).slice(0, n);
+    const related = shuffleArr((targetWord.synWords || []).concat(targetWord.antWords || []).filter(function(x){ return pool.indexOf(x) >= 0; }));
+    const samePos = shuffleArr(pool.filter(function(x){ return x.pos === targetWord.pos && related.indexOf(x) < 0; }));
+    const rest = shuffleArr(pool.filter(function(x){ return x.pos !== targetWord.pos && related.indexOf(x) < 0; }));
+    ordered = related.concat(samePos).concat(rest);
+  } else {
+    ordered = shuffleArr(pool);
   }
-  return shuffleArr(pool).slice(0, n);
+  const out = [];
+  const seenGloss = new Set();
+  const seenVi = new Set();
+  for(let i = 0; i < ordered.length && out.length < n; i++){
+    const x = ordered[i];
+    const g = firstGloss(x);
+    if(seenVi.has(x.vi) || seenGloss.has(g)) continue;
+    seenVi.add(x.vi);
+    seenGloss.add(g);
+    out.push(x);
+  }
+  return out;
 }
 function hintFor(w, mode){
   if(quizDifficulty !== "easy") return "";
@@ -2004,7 +2024,7 @@ function makeQuestion(w, mode){
     const rel = mode === "syn" ? w.synWords : w.antWords;
     const correctWord = rel[Math.floor(Math.random() * rel.length)];
     const excl = new Set([w, correctWord].concat(rel));
-    const distr = pickDistractorWords(excl, 3, w);
+    const distr = pickDistractorWords(excl, distractorCount(), w);
     const choices = shuffleArr([{label:correctWord.vi, correct:true}].concat(
       distr.map(function(x){ return {label:x.vi, correct:false}; })
     ));
@@ -2016,7 +2036,7 @@ function makeQuestion(w, mode){
     };
   }
   if(mode === "cloze"){
-    const distr = pickDistractorWords(new Set([w]), 3, w);
+    const distr = pickDistractorWords(new Set([w]), distractorCount(), null);
     const choices = shuffleArr([{label:w.vi, correct:true}].concat(
       distr.map(function(x){ return {label:x.vi, correct:false}; })
     ));
@@ -2034,7 +2054,7 @@ function makeQuestion(w, mode){
       mainHtml: esc(firstGloss(w)), sub: esc(w.pos) + " · 성조까지 정확히 입력해 보세요", hint: hintFor(w, mode)
     };
   }
-  const distr = pickDistractorWords(new Set([w]), 3);
+  const distr = pickDistractorWords(new Set([w]), distractorCount(), w);
   const choices = shuffleArr([{label:firstGloss(w), correct:true}].concat(
     distr.map(function(x){ return {label:firstGloss(x), correct:false}; })
   ));
@@ -2091,7 +2111,7 @@ function startQuiz(){
     document.getElementById("deckInfo").textContent = "출제할 단어가 부족합니다. 사전에서 단어를 더 복습 덱에 추가해 주세요.";
     return;
   }
-  quizSession = {questions:qs, idx:0, score:0, answered:false, lastCorrect:false, chosen:-1, lastInput:""};
+  quizSession = {questions:qs, idx:0, score:0, answered:false, lastCorrect:false, chosen:-1, lastInput:"", retryUsed:false, firstWrongIdx:-1, timedOut:false};
   if(setupCard) setupCard.hidden = true;
   if(quizCard) quizCard.hidden = false;
   renderQuizQuestion();
@@ -2125,7 +2145,7 @@ function quizFeedbackHtml(q){
     : "";
   const last = quizSession.idx + 1 >= quizSession.questions.length;
   return '<div class="feedback-box ' + (ok ? "ok" : "no") + '"><b>' + (quizSession.timedOut ? "시간 초과! 틀렸습니다" : (ok ? "정답입니다" : "틀렸습니다")) + "</b><br>" +
-    toneNote +
+    toneNote + (quizSession.retryUsed && ok ? "한 번 틀린 뒤에 맞혔습니다.<br>" : "") +
     "정답: <b>" + esc(w.vi) + "</b> — " + esc(w.ko) + "<br>" +
     relLine + exHtml +
     '<div style="margin-top:12px"><button type="button" class="search-btn" data-action="quizNext">' +
@@ -2183,13 +2203,19 @@ function renderQuizQuestion(){
   } else {
     html += '<div class="choice-grid">' + q.choices.map(function(c, i){
       let cls = "";
+      let dis = "";
       if(s.answered){
         if(c.correct) cls = " correct";
         else if(i === s.chosen) cls = " wrong";
+        dis = " disabled";
+      } else if(s.retryUsed && i === s.firstWrongIdx){
+        cls = " wrong";
+        dis = " disabled";
       }
-      return '<button type="button" class="choice-btn' + cls + '" data-quiz-choice="' + i + '"' + (s.answered ? " disabled" : "") + ">" + esc(c.label) + "</button>";
+      return '<button type="button" class="choice-btn' + cls + '" data-quiz-choice="' + i + '"' + dis + ">" + esc(c.label) + "</button>";
     }).join("") + "</div>";
   }
+  if(s.retryUsed && !s.answered) html += '<div class="quiz-hint">아쉬워요! 한 번 더 골라보세요.</div>';
   if(s.answered) html += quizFeedbackHtml(q);
   const card = document.getElementById("quizCard");
   if(card) card.innerHTML = html;
@@ -2206,6 +2232,13 @@ function handleQuizAnswer(correct, chosenIdx, inputVal){
   clearQuizTimer();
   const s = quizSession;
   if(!s || s.answered) return;
+  if(quizDifficulty === "easy" && !correct && !s.retryUsed){
+    s.retryUsed = true;
+    s.firstWrongIdx = chosenIdx;
+    s.lastInput = inputVal || "";
+    renderQuizQuestion();
+    return;
+  }
   s.answered = true;
   s.lastCorrect = !!correct;
   s.chosen = (typeof chosenIdx === "number") ? chosenIdx : -1;
@@ -2232,7 +2265,7 @@ function submitSpelling(){
 function nextQuizQuestion(){
   const s = quizSession;
   if(!s) return;
-  s.idx++; s.answered = false; s.chosen = -1; s.lastInput = ""; s.lastCorrect = false; s.timedOut = false;
+  s.idx++; s.answered = false; s.chosen = -1; s.lastInput = ""; s.lastCorrect = false; s.timedOut = false; s.retryUsed = false; s.firstWrongIdx = -1;
   if(s.idx >= s.questions.length) showQuizResult();
   else renderQuizQuestion();
 }
@@ -3252,7 +3285,7 @@ function initStudy(){
       if(studyMode === "cloze") pool = pool.filter(function(w){ return hasBoundedWord(w.ex, w.vi); });
       const qs = studyMode === "structure" ? buildQuestions("structure", quizCount) : pool.map(function(w){ return makeQuestion(w, studyMode); });
       if(qs.length){
-        quizSession = {questions:qs, idx:0, score:0, answered:false, lastCorrect:false, chosen:-1, lastInput:""};
+        quizSession = {questions:qs, idx:0, score:0, answered:false, lastCorrect:false, chosen:-1, lastInput:"", retryUsed:false, firstWrongIdx:-1, timedOut:false};
         const sc = document.getElementById("quizSetupCard");
         const qc = document.getElementById("quizCard");
         if(sc) sc.hidden = true;
