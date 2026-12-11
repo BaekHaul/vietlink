@@ -1251,7 +1251,7 @@ async function buildInfoByVi(term){
     synVi: viEntry ? viEntry.syn : [], antVi: viEntry ? viEntry.ant : [],
     synKo: synKo, antKo: antKo, synKoPairs: synKoPairs, antKoPairs: antKoPairs,
     examples: localizedExamples, posLabel: viEntry ? viEntry.posLabel : "",
-    urls: {en: enWikiUrl(viTitle), vi: viWikiUrl(viTitle), ko: koTerm ? koWikiUrl(koTerm) : "", tatoeba: "https://tatoeba.org/en/sentences/search?query=" + encodeURIComponent(viTitle) + "&from=vie&to=kor"}
+    urls: {en: enWikiUrl(viTitle), vi: viWikiUrl(viTitle), ko: koTerm ? koWikiUrl(koTerm) : "", tatoeba: "https://tatoeba.org/en/sentences/search?query=" + encodeURIComponent(viTitle) + "&from=vie&to=kor", naver: "https://dict.naver.com/vikodict/#/search?query=" + encodeURIComponent(viTitle)}
   };
 }
 async function buildInfoByKo(term){
@@ -1310,7 +1310,8 @@ async function buildInfoByKo(term){
       en: enWikiUrl(viTitle || term),
       vi: viTitle ? viWikiUrl(viTitle) : "",
       ko: koWikiUrl(term),
-      tatoeba: viTitle ? ("https://tatoeba.org/en/sentences/search?query=" + encodeURIComponent(viTitle) + "&from=vie&to=kor") : ""
+      tatoeba: viTitle ? ("https://tatoeba.org/en/sentences/search?query=" + encodeURIComponent(viTitle) + "&from=vie&to=kor") : "",
+      naver: "https://dict.naver.com/vikodict/#/search?query=" + encodeURIComponent(viTitle || term)
     }
   };
 }
@@ -1471,6 +1472,7 @@ function onlineSectionHtml(w){
   if(info.urls && info.urls.vi) links.push({label:"베트남어 위키낱말사전", url:info.urls.vi});
   if(info.urls && info.urls.ko) links.push({label:"한국어 위키낱말사전", url:info.urls.ko});
   if(info.urls && info.urls.tatoeba) links.push({label:"Tatoeba 예문", url:info.urls.tatoeba});
+  if(info.urls && info.urls.naver) links.push({label:"네이버 베트남어사전", url:info.urls.naver});
   if(links.length){
     html += '<div class="src-links">' + links.map(function(l){
       return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ' ↗</a>';
@@ -1640,6 +1642,7 @@ function renderDetail(){
       '<button type="button" class="speak-btn" data-action="speak">발음 듣기</button>' +
       '<button type="button" class="copy-btn" data-action="copy">단어 복사</button>' +
       '<button type="button" class="copy-btn" data-action="addDeck">' + ((typeof srsData !== "undefined" && srsData[normalize(w.vi)]) ? "복습 덱에 있음" : "복습에 추가") + '</button>' +
+      '<a class="copy-btn" href="https://dict.naver.com/vikodict/#/search?query=' + esc(encodeURIComponent((w.onlineData && w.onlineData.viTitle) || w.queryTerm || w.vi)) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center">네이버 사전</a>' +
     '</div>' +
     (w.ex ? ('<section class="example-box"><div class="ex-lbl">예문</div>' +
       '<div class="example-vi">' + esc(w.ex) + '</div>' +
