@@ -826,7 +826,7 @@ try{
         region: x.region || detectRegionText(x.ko),
         synWords:[], antWords:[], isOnlineLearned:true
       };
-    }).filter(function(w){ return w.vi && w.ko; });
+    }).filter(function(w){ return w.vi && w.ko && !/[\uac00-\ud7a3]/.test(w.vi) && w.vi.length <= 40; });
   }
 }catch(e){ onlineWords = []; }
 function allQuizWords(){ return WORDS.concat(onlineWords); }
@@ -863,6 +863,9 @@ function refreshOnlineRefs(){
 }
 function saveLearnedOnlineWord(pseudo){
   if(!pseudo || !pseudo.vi) return;
+  if(/[\uac00-\ud7a3]/.test(pseudo.vi) || pseudo.vi.length > 40) return;
+  const info0 = pseudo.onlineData || {};
+  if(!pseudo.ex && !(info0.examples && info0.examples.length) && !(info0.viDefs && info0.viDefs.length) && !(info0.enGlosses && info0.enGlosses.length)) return;
   const norm = normalize(pseudo.vi);
   if(WORDS.some(function(w){ return normalize(w.vi) === norm; })) return;
   if(onlineWords.some(function(w){ return normalize(w.vi) === norm; })) return;
@@ -966,13 +969,20 @@ function sliceLangSection(wt, langName){
   if(next >= 0) rest = rest.slice(0, next);
   return rest;
 }
+function cleanTerm(s){
+  let t = String(s || "").replace(/<[^>]*>/g, "");
+  t = cleanWiki(t);
+  t = t.split("<")[0].trim();
+  t = t.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return t;
+}
 function tplRelations(section, code, kind){
   const re = new RegExp("\\{\\{" + kind + "\\|" + code + "\\|([^}]*)\\}\\}", "g");
   const out = []; let m;
   while((m = re.exec(section)) !== null){
     cleanLinksOnly(m[1]).split("|").forEach(function(seg){
-      const t = cleanWiki(seg);
-      if(t && t.indexOf("=") < 0) out.push(t);
+      const t = cleanTerm(seg);
+      if(t && t.indexOf("=") < 0 && t.length <= 40 && t.split(/\s+/).length <= 3 && !/[\uac00-\ud7a3]/.test(t)) out.push(t);
     });
   }
   return out;
@@ -1008,8 +1018,8 @@ function sectionLinkTerms(section, heading){
   if(!part) return [];
   const out = []; const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g; let m;
   while((m = re.exec(part)) !== null){
-    const t = cleanWiki(m[2] || m[1]);
-    if(t) out.push(t);
+    const t = cleanTerm(m[2] || m[1]);
+    if(t && t.length <= 40 && t.split(/\s+/).length <= 3 && !/[\uac00-\ud7a3]/.test(t)) out.push(t);
   }
   return out;
 }
@@ -1163,7 +1173,8 @@ async function tatoebaExamples(viWord){
     data.forEach(function(it){
       if(out.length >= 2) return;
       const text = String(it.text || "").trim();
-      if(text.length >= 8 && text.length <= 180 && re.test(text)) out.push(text);
+      const letters = (text.match(/[A-Za-zÀ-ỹ]/g) || []).length;
+      if(text.length >= 15 && text.length <= 140 && re.test(text) && letters / text.length > 0.55 && text.indexOf("http") < 0) out.push(text);
     });
     return out;
   }catch(e){ return []; }
@@ -1217,9 +1228,10 @@ function cleanMmViCandidate(s){
   return t;
 }
 function cleanMmKoCandidate(s){
-  const t = String(s || "").trim().replace(/[.?!]$/, "").trim();
+  const t = String(s || "").trim().replace(/[.!?,]+$/, "").trim();
   const words = t.split(/\s+/).filter(Boolean);
   if(!t || words.length > 3 || t.length > 30) return "";
+  if(!/[\uac00-\ud7a3]/.test(t) && /^[A-Za-z ]+$/.test(t)) return "";
   return t;
 }
 function mmCandidates(mm, cleaner){
@@ -1231,7 +1243,7 @@ async function translateTexts(texts, from, to, cleaner){
   for(let i = 0; i < list.length; i++){
     try{
       const mm = await myMemory(list[i], from, to);
-      out.push((cleaner ? (cleaner(mm.main) || mm.main) : mm.main).replace(/\.$/, "").trim());
+      out.push((cleaner ? cleaner(mm.main) : mm.main).replace(/\.$/, "").trim());
     }catch(e){ out.push(""); }
   }
   return out;
