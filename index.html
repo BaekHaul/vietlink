@@ -476,6 +476,7 @@
         <button type="button" class="mode-chip" data-mode="ant">반의어</button>
         <button type="button" class="mode-chip" data-mode="listening">듣기</button>
         <button type="button" class="mode-chip" data-mode="cloze">예문 빈칸</button>
+        <button type="button" class="mode-chip" data-mode="structure">구조 퀴즈</button>
       </div>
       <div class="mode-chips" id="countChips">
         <button type="button" class="mode-chip active" data-count="10">10문제</button>
@@ -1986,10 +1987,21 @@ function makeQuestion(w, mode){
     choices: choices
   };
 }
+function makeStructureQuestion(s){
+  const choices = shuffleArr(s[7].map(function(c, i){ return {label:c, correct:i === s[8]}; }));
+  return {
+    mode:"structure", struct:s, input:false, sentence:true,
+    title: "문장에 들어갈 구조를 고르세요",
+    mainHtml: esc(s[6]).replace("_____", '<span class="blank">_____</span>'),
+    sub: "",
+    hint: quizDifficulty === "easy" ? ("구조: " + s[0] + " — " + s[1]) : "",
+    choices: choices
+  };
+}
 function buildQuestions(mode, count){
   let pool = quizPool();
   if(quizDifficulty === "challenge"){
-    return shuffleArr(pool).slice(0, Math.min(count, pool.length)).map(function(w){
+    const qs = shuffleArr(pool).slice(0, Math.min(count, pool.length)).map(function(w){
       const opts = ["meaning", "spelling", "listening"];
       if(w.synWords.length) opts.push("syn");
       if(w.antWords.length) opts.push("ant");
@@ -1997,6 +2009,14 @@ function buildQuestions(mode, count){
       const m = opts[Math.floor(Math.random() * opts.length)];
       return makeQuestion(w, m);
     });
+    const structQs = shuffleArr(STRUCTURES).slice(0, qs.length).map(makeStructureQuestion);
+    qs.forEach(function(q, i){
+      if(i % 3 === 2 && structQs.length) qs[i] = structQs.shift();
+    });
+    return qs;
+  }
+  if(mode === "structure"){
+    return shuffleArr(STRUCTURES).slice(0, Math.min(count, STRUCTURES.length)).map(makeStructureQuestion);
   }
   if(mode === "syn") pool = pool.filter(function(w){ return w.synWords.length > 0; });
   if(mode === "ant") pool = pool.filter(function(w){ return w.antWords.length > 0; });
@@ -2021,6 +2041,16 @@ function startQuiz(){
 function quizFeedbackHtml(q){
   const w = q.word;
   const ok = quizSession.lastCorrect;
+  if(q.mode === "structure"){
+    const s = q.struct;
+    const lastS = quizSession.idx + 1 >= quizSession.questions.length;
+    return '<div class="feedback-box ' + (ok ? "ok" : "no") + '"><b>' + (quizSession.timedOut ? "시간 초과! 틀렸습니다" : (ok ? "정답입니다" : "틀렸습니다")) + "</b><br>" +
+      "구조: <b>" + esc(s[0]) + "</b> (" + esc(s[1]) + ")<br>" +
+      esc(s[9]) + "<br>" +
+      "예문: " + esc(s[4]) + "<br><span style='color:#66756a'>" + esc(s[5]) + "</span>" +
+      '<div style="margin-top:12px"><button type="button" class="search-btn" data-action="quizNext">' +
+      (lastS ? "결과 보기" : "다음 문제") + "</button></div></div>";
+  }
   let toneNote = "";
   if(q.mode === "spelling" && quizSession.lastInput){
     const inp = quizSession.lastInput.trim().toLowerCase();
@@ -2122,7 +2152,7 @@ function handleQuizAnswer(correct, chosenIdx, inputVal){
   s.chosen = (typeof chosenIdx === "number") ? chosenIdx : -1;
   s.lastInput = inputVal || "";
   if(correct) s.score++;
-  gradeWord(s.questions[s.idx].word, correct);
+  if(s.questions[s.idx].mode !== "structure") gradeWord(s.questions[s.idx].word, correct);
   addActivity();
   renderQuizQuestion();
 }
@@ -3142,7 +3172,7 @@ function initStudy(){
       if(studyMode === "syn") pool = pool.filter(function(w){ return w.synWords.length; });
       if(studyMode === "ant") pool = pool.filter(function(w){ return w.antWords.length; });
       if(studyMode === "cloze") pool = pool.filter(function(w){ return hasBoundedWord(w.ex, w.vi); });
-      const qs = pool.map(function(w){ return makeQuestion(w, studyMode); });
+      const qs = studyMode === "structure" ? buildQuestions("structure", quizCount) : pool.map(function(w){ return makeQuestion(w, studyMode); });
       if(qs.length){
         quizSession = {questions:qs, idx:0, score:0, answered:false, lastCorrect:false, chosen:-1, lastInput:""};
         const sc = document.getElementById("quizSetupCard");
