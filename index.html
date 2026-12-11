@@ -2067,7 +2067,7 @@ function renderQuizQuestion(){
   const total = s.questions.length;
   const pct = Math.round(((s.idx + (s.answered ? 1 : 0)) / total) * 100);
   let html = "";
-  html += '<div class="quiz-top"><span>' + (s.idx + 1) + " / " + total + '</span><span>맞힌 문제 ' + s.score + "</span></div>";
+  html += '<div class="quiz-top"><span>' + (s.idx + 1) + " / " + total + '</span><span>맞힌 문제 ' + s.score + '</span><button type="button" class="copy-btn" style="padding:7px 12px;font-size:13px" data-action="quizHome">뒤로 가기</button></div>';
   html += '<div class="progress-track"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
   if(quizDifficulty === "challenge" && !s.answered){
     html += '<div class="quiz-timer-row"><span>도전 타이머</span><div class="progress-track"><div class="progress-bar" id="quizTimerBar" style="width:100%;background:var(--red)"></div></div><b><span id="quizTimerText">30</span>초</b></div>';
@@ -3168,6 +3168,7 @@ function initStudy(){
       if(a === "quizNext") nextQuizQuestion();
       if(a === "quizRestart") startQuiz();
       if(a === "quizHome"){
+        clearQuizTimer();
         quizSession = null;
         const card = document.getElementById("quizCard");
         const setup = document.getElementById("quizSetupCard");
