@@ -1064,6 +1064,23 @@ function mapPosLabel(en){
   return {Adjective:"형용사", Noun:"명사", Verb:"동사", Adverb:"부사", Pronoun:"대명사",
     Numeral:"수사", Interjection:"감탄사", Preposition:"전치사", Conjunction:"접속사", Particle:"조사"}[en] || "온라인 단어";
 }
+function posGlossGroups(section){
+  const lines = section.split("\n");
+  const groups = [];
+  let cur = null;
+  for(let i = 0; i < lines.length; i++){
+    const hm = lines[i].match(/^===\s*(Adjective|Noun|Verb|Adverb|Pronoun|Numeral|Interjection|Preposition|Conjunction|Particle)\s*===/);
+    if(hm){ cur = {pos: hm[1], lines: []}; groups.push(cur); continue; }
+    if(cur && /^#\s+/.test(lines[i])) cur.lines.push(lines[i]);
+  }
+  return groups.filter(function(g){ return g.lines.length > 0; }).slice(0, 4).map(function(g){
+    return {
+      pos: g.pos,
+      glosses: g.lines.map(function(l){ return cleanWiki(l.replace(/^#\s+/, "")); })
+        .filter(function(t){ return t.length > 1 && t.length < 240; }).slice(0, 3)
+    };
+  }).filter(function(g){ return g.glosses.length > 0; });
+}
 async function enWikiParse(title, langName, code){
   const page = await wikiContent("en", title);
   const section = page.wt ? sliceLangSection(page.wt, langName) : "";
@@ -1078,7 +1095,7 @@ async function enWikiParse(title, langName, code){
   const translations = tplTranslations(section, code === "ko" ? "vi" : "ko");
   return {
     title: page.title, hasLang: true, syn: syn, ant: ant,
-    glosses: sectionGlosses(section), examples: sectionExamples(section, code),
+    glosses: sectionGlosses(section), glossGroups: posGlossGroups(section), examples: sectionExamples(section, code),
     posLabel: sectionPos(section), translations: dedupTerms(translations)
   };
 }
@@ -1280,10 +1297,23 @@ async function buildInfoByVi(term){
     {title:term, hasLang:false, syn:[], ant:[], glosses:[], examples:[], posLabel:"", translations:[]});
   const viTitle = (viEntry && viEntry.title) ? viEntry.title : term;
   let koEntry = null, koTerm = "";
-  const koCands = [cleanMmKoCandidate(mm.main)].filter(Boolean);
-  for(let i = 0; i < koCands.slice(0, 3).length; i++){
+  const koCands = dedupTerms(
+    [cleanMmKoCandidate(mm.main)]
+      .concat((mm.matches || []).reduce(function(acc, m){
+        return acc.concat(String(m).split(/[.?!]/).map(function(s){ return cleanMmKoCandidate(s.trim()); }));
+      }, []))
+      .filter(Boolean)
+  );
+  let bestKoScore = -999;
+  const viGlossWords = new Set(((viEntry && viEntry.glosses) || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(function(x){ return x.length > 2; }));
+  for(let i = 0; i < Math.min(koCands.length, 5); i++){
     const e = await safeCall(function(){ return enWikiFind(koCands[i], "Korean", "ko"); }, null);
-    if(e.hasLang){ koEntry = e; koTerm = e.title; break; }
+    if(!e || !e.hasLang) continue;
+    const words = (e.glosses || []).join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    let score = -i;
+    words.forEach(function(wd){ if(viGlossWords.has(wd)) score += 10; });
+    if(/[^\x00-\x7F]/.test(koCands[i])) score += 15;
+    if(score > bestKoScore){ bestKoScore = score; koEntry = e; koTerm = e.title; }
   }
   const viDefs = await defsFromWiki("vi", viTitle);
   const koDefs = koTerm ? await defsFromWiki("ko", koTerm) : [];
@@ -1298,11 +1328,19 @@ async function buildInfoByVi(term){
       if(vt) enGlossesKo = [vt];
     }
   }
+  const enGlossGroupsKo = [];
+  if(viEntry && viEntry.glossGroups){
+    for(const g of viEntry.glossGroups.slice(0, 3)){
+      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoCandidate);
+      const kept = ks.filter(Boolean);
+      if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
+    }
+  }
   let localizedExamples = await localizeExamples(viEntry ? viEntry.examples : [], "vi");
   localizedExamples = await supplementExamples(localizedExamples, viTitle);
   localizedExamples = await normalizeExamples(localizedExamples);
   return {
-    viTitle: viTitle, koTerm: koTerm, koGloss: mm.main,
+    viTitle: viTitle, koTerm: koTerm, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo,
     enGlosses: viEntry ? viEntry.glosses : [], enGlossesKo: enGlossesKo, viDefs: viDefs, koDefs: koDefs,
     synVi: viEntry ? viEntry.syn : [], antVi: viEntry ? viEntry.ant : [],
     synKo: synKo, antKo: antKo, synKoPairs: synKoPairs, antKoPairs: antKoPairs,
@@ -1352,11 +1390,19 @@ async function buildInfoByKo(term){
   const chosenExamples = (viEntry && viEntry.examples.length) ? viEntry.examples : (koEntry ? koEntry.examples : []);
   const chosenFromKo = !(viEntry && viEntry.examples.length);
   const enGlossesKo = await translateTexts(viEntry ? viEntry.glosses.slice(0, 2) : [], "en", "ko", cleanMmKoCandidate);
+  const enGlossGroupsKo = [];
+  if(viEntry && viEntry.glossGroups){
+    for(const g of viEntry.glossGroups.slice(0, 3)){
+      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoCandidate);
+      const kept = ks.filter(Boolean);
+      if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
+    }
+  }
   let localizedExamples = await localizeExamples(chosenExamples, chosenFromKo ? "ko" : "vi");
   localizedExamples = await supplementExamples(localizedExamples, viTitle);
   localizedExamples = await normalizeExamples(localizedExamples);
   return {
-    viTitle: viTitle, koTerm: koEntry ? koEntry.title : term, koGloss: mm.main,
+    viTitle: viTitle, koTerm: koEntry ? koEntry.title : term, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo,
     enGlosses: viEntry ? viEntry.glosses : [], enGlossesKo: enGlossesKo, viDefs: viDefs, koDefs: koDefs,
     synVi: viEntry ? viEntry.syn : [], antVi: viEntry ? viEntry.ant : [],
     synKo: synKo, antKo: antKo, synKoPairs: synKoPairs, antKoPairs: antKoPairs,
@@ -1371,11 +1417,33 @@ async function buildInfoByKo(term){
     }
   };
 }
+function hangulSyllableOverlap(a, b){
+  const setB = new Set(String(b || "").replace(/[^가-힣]/g, "").split(""));
+  const setA = new Set(String(a || "").replace(/[^가-힣]/g, "").split(""));
+  let n = 0;
+  setA.forEach(function(ch){ if(ch !== "다" && setB.has(ch)) n++; });
+  return n;
+}
 function makePseudo(term, info, isKo){
   const vi = info.viTitle || term;
   const mmKo = (info.koGloss || "").trim();
   const enKo = ((info.enGlossesKo || []).filter(Boolean))[0] || "";
-  const ko = isKo ? term : (((!mmKo || mmKo.length <= 2) && enKo) ? enKo : (mmKo || enKo || term));
+  let ko = isKo ? term : (mmKo || enKo || term);
+  if(!isKo){
+    if((!mmKo || mmKo.length <= 2) && enKo) ko = enKo;
+    else if(mmKo && enKo){
+      const groups = info.enGlossGroupsKo || [];
+      let bestG = "";
+      let bestOv = 0;
+      groups.forEach(function(g){
+        (g.glossesKo || []).forEach(function(gk){
+          const ov = hangulSyllableOverlap(mmKo, gk);
+          if(ov > bestOv){ bestOv = ov; bestG = gk; }
+        });
+      });
+      if(bestOv > 0) ko = bestG;
+    }
+  }
   const ex0 = (info.examples && info.examples[0]) || null;
   return {
     vi: vi, ko: ko, pos: mapPosLabel(info.posLabel), pron: "",
@@ -1492,6 +1560,13 @@ function onlineSectionHtml(w){
   }
   if(info.enGlossesKo && info.enGlossesKo.filter(Boolean).length){
     html += '<p class="gloss-line"><span class="src">뜻</span> ' + esc(info.enGlossesKo.filter(Boolean).slice(0, 3).join(" · ")) + '</p>';
+  }
+  if(info.enGlossGroupsKo && info.enGlossGroupsKo.length > 1){
+    info.enGlossGroupsKo.slice(0, 3).forEach(function(g){
+      if(g.glossesKo && g.glossesKo.length){
+        html += '<p class="gloss-line"><span class="src">' + esc(mapPosLabel(g.pos)) + '</span> ' + esc(g.glossesKo.join(" · ")) + '</p>';
+      }
+    });
   }
   if(info.viDefs && info.viDefs.length){
     html += '<p class="gloss-line"><span class="src">베트남어 정의</span> ' + esc(info.viDefs.slice(0, 2).join(" / ")) + '</p>';
@@ -2934,11 +3009,25 @@ function renderPassageCats(){
     return '<button type="button" class="mode-chip' + (c === passageCat ? " active" : "") + '" data-passage-cat="' + esc(c) + '">' + esc(c) + "</button>";
   }).join("");
 }
+function passageOrderForDay(dayNum, len){
+  const indices = [];
+  for(let i = 0; i < len; i++) indices.push(i);
+  return seededShuffle(indices, ((dayNum * 97 + 11) >>> 0));
+}
+function passageOrder(){
+  return passageOrderForDay(realDayNumNow(), allPassages().length);
+}
 function dailyPassageIndex(){
   const all = allPassages();
   if(!all.length) return 0;
   const dayNum = realDayNumNow();
-  return ((dayNum % all.length) + all.length) % all.length;
+  const order = passageOrderForDay(dayNum, all.length);
+  let idx = order[0];
+  if(all.length > 1){
+    const yOrder = passageOrderForDay(dayNum - 1, all.length);
+    if(idx === yOrder[0] && order[1] !== undefined) idx = order[1];
+  }
+  return idx;
 }
 function renderDailyPassageBanner(){
   const el = document.getElementById("dailyPassageBanner");
@@ -2959,8 +3048,9 @@ function renderPassageTabs(){
   if(!el) return;
   const all = allPassages();
   const items = [];
-  all.forEach(function(p, i){
-    if(passageCat === "전체" || (p.cat || "일상") === passageCat) items.push({p:p, i:i});
+  passageOrder().forEach(function(i){
+    const p = all[i];
+    if(p && (passageCat === "전체" || (p.cat || "일상") === passageCat)) items.push({p:p, i:i});
   });
   el.innerHTML = items.length
     ? items.map(function(x){
