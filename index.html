@@ -814,6 +814,17 @@ const fetchCache = new Map();
 const onlineCache = new Map();
 let onlineResult = null;
 const ONLINE_WORDS_KEY = "vietlink:onlineWords:v1";
+const ONLINE_SEED_RAW = [
+["cơm","밥","명사"],["phở","쌀국수","명사"],["trà","차 (음료)","명사"],["cà phê","커피","명사"],["sữa","우유","명사"],["đường","설탕 · 길(도로)","명사"],["muối","소금","명사"],["thịt","고기","명사"],["cá","생선 · 물고기","명사"],["gà","닭","명사"],["rau","채소","명사"],["táo","사과","명사"],["chuối","바나나","명사"],["cam","귤 · 오렌지","명사"],["xoài","망고","명사"],["trứng","달걀","명사"],["gạo","쌀 (익히기 전)","명사"],["mì","국수 (밀가루 면)","명사"],["bún","쌀국수 면","명사"],["bánh","떡 · 빵 · 과자","명사"],["kẹo","사탕","명사"],["kem","아이스크림 · 크림","명사"],["bia","맥주","명사"],["rượu","술","명사"],["đậu","콩","명사"],["dứa","파인애플 (북부)","명사","north"],
+["đầu","머리","명사"],["tay","손 · 팔","명사"],["chân","다리 · 발","명사"],["mắt","눈","명사"],["mũi","코","명사"],["miệng","입","명사"],["tai","귀","명사"],["tóc","머리카락","명사"],["mặt","얼굴","명사"],["tim","심장","명사"],["máu","피 · 혈액","명사"],["răng","이 · 치아","명사"],["người","사람","명사"],["bạn","친구","명사"],["con","아이 · 자식","명사"],["mẹ","어머니","명사"],["ông","할아버지 · 노인 남성","명사"],["bà","할머니 · 노인 여성","명사"],["anh","형 (남성)","명사"],["chị","언니 · 누나","명사"],["em","동생","명사"],["cô","고모 · 젊은 여성","명사"],["chú","작은아버지 · 아저씨","명사"],["cháu","조카 · 손자","명사"],["vợ","아내","명사"],["chồng","남편","명사"],
+["nhà","집","명사"],["phòng","방","명사"],["cửa","문 · 창문","명사"],["bàn","테이블 · 책상","명사"],["ghế","의자","명사"],["giường","침대","명사"],["tủ","장 · 수납장","명사"],["đèn","등 · 빛","명사"],["bếp","부엌 · 조리대","명사"],["vườn","정원","명사"],["chợ","시장","명사"],["trường","학교","명사"],["lớp","반 · 학급","명사"],["phố","거리","명사"],["cầu","다리","명사"],["sông","강","명사"],["biển","바다","명사"],["núi","산","명사"],["rừng","숲","명사"],["làng","마을","명사"],
+["ăn","먹다","동사"],["uống","마시다","동사"],["dậy","일어나다","동사"],["tắm","씻다 · 목욕하다","동사"],["mặc","입다 (옷을)","동사"],["nấu","요리하다 · 끓이다","동사"],["rửa","씻다 (물건을)","동사"],["giặt","빨래하다 · 세탁하다","동사"],["trả","갚다 · 돌려주다","동사"],["mượn","빌리다","동사"],["gọi","부르다 · 전화하다","동사"],["nhắn","메시지를 보내다","동사"],["xem","보다 · 시청하다","동사"],["đọc","읽다","동사"],["viết","쓰다","동사"],["kể","이야기하다","동사"],["hỏi","묻다","동사"],["cười","웃다","동사"],["khóc","울다","동사"],["chạy","달리다","동사"],["nhảy","뛰다 · 점프하다","동사"],
+["chó","개","명사"],["mèo","고양이","명사"],["chim","새","명사"],["vịt","오리","명사"],["bò","소 · 쇠고기","명사"],["ngựa","말","명사"],["hoa","꽃","명사"],["cây","나무 · 식물","명사"],["lá","잎","명사"],["đất","땅 · 흙","명사"],["mưa","비","명사"],["nắng","햇빛 · 맑음","명사"],["gió","바람","명사"],["trời","하늘 · 날씨","명사"],
+["giận","화나다 · 성내다","동사"],["ngạc nhiên","놀란 · 의외의","형용사"],["khỏe","건강하다","형용사"],["bệnh","병 · 질병","명사"],["thuốc","약","명사"],["tiền","돈","명사"],["giá","가격","명사"],["sáng","아침 · 밝은","명사 · 형용사"],["tối","어둡다 · 저녁","형용사 · 명사"],["đêm","밤","명사"],["chiều","오후","명사"],["trưa","정오 · 점심 무렵","명사"],["tuần","주 · 일주일","명사"],["tháng","달 · 개월","명사"],["năm","해 · 연도","명사"],["giờ","시간 · 시","명사"],["phút","분 (시간 단위)","명사"],["hôm nay","오늘","부사"],["ngày mai","내일","부사"],["hôm qua","어제","부사"],["hy vọng","희망","명사"],["cô đơn","외로운","형용사"],["qua","지나가다 · 통과하다","동사"]
+];
+const ADVANCED_SEED_RAW = [
+["thành tựu","성취","명사"],["giải pháp","해결책","명사"],["biện pháp","조치 · 방법","명사"],["quy định","규정하다","동사"],["chính sách","정책","명사"],["hiệu quả","효과","명사"],["chất lượng","품질","명사"],["môi trường","환경","명사"],["phát triển","발전하다","동사"],["kinh tế","경제","명사"],["xã hội","사회","명사"],["giáo dục","교육하다","동사"],["văn hóa","문화","명사"],["lịch sử","역사","명사"],["khoa học","과학","명사"],["công nghệ","기술","명사"],["thông tin","정보","명사"],["dữ liệu","데이터 · 자료","명사"],["nghiên cứu","연구하다","동사"],["phân tích","분석하다","동사"],["đánh giá","평가하다","동사"],["nhận xét","논평하다 · 평가하다","동사"],["quan điểm","관점","명사"],["lập trường","입장","명사"],["phương pháp","방법","명사"],["quá trình","과정","명사"],["hiện tượng","현상","명사"],["vấn đề","문제 · 쟁점","명사"],["giải quyết","해결하다","동사"],["xử lý","처리하다","동사"],["thành công","성공하다","동사"],["thất bại","실패하다","동사"],["cơ hội","기회","명사"],["thách thức","도전하다 · 도전 과제","동사 · 명사"],["khó khăn","어렵다 · 힘든","형용사"],["thuận lợi","유리하다 · 순조롭다","형용사"],["bất lợi","불리하다","형용사"],["tích cực","적극적이다","형용사"],["tiêu cực","부정적이다","형용사"],["chủ động","주도적이다","형용사"],["linh hoạt","유연하다","형용사"],["bền vững","지속 가능하다 · 공고하다","형용사"],["toàn diện","전면적이다","형용사"],["cụ thể","구체적이다","형용사"],["mâu thuẫn","모순 · 갈등","명사"],["xung đột","충돌하다","동사"],["hòa bình","평화","명사"],["ổn định","안정적이다","형용사"],["biến đổi","변하다","동사"],["thích ứng","적응하다","동사"],["ứng phó","대응하다","동사"],["khắc phục","극복하다","동사"],["cải thiện","개선하다","동사"],["nâng cao","향상시키다","동사"],["mở rộng","확대하다","동사"],["gia tăng","증가하다","동사"],["suy giảm","감소하다 · 쇠퇴하다","동사"],["duy trì","유지하다","동사"],["bảo tồn","보존하다","동사"],["khai thác","개발하다 · 활용하다","동사"],["vận dụng","활용하다 · 운용하다","동사"],["tận dụng","활용하다 · 최대한 이용하다","동사"],["phát huy","발휘하다","동사"],["thể hiện","표현하다 · 나타내다","동사"],["chứng minh","증명하다","동사"],["khẳng định","단언하다 · 긍정하다","동사"],["phủ định","부정하다","동사"],["giả định","가정","명사"],["suy luận","추론하다","동사"],["kết luận","결론짓다","동사"],["tổng kết","총괄 · 요약","명사"],["báo cáo","보고하다","동사"],["đề xuất","제안하다","동사"],["kiến nghị","건의하다","동사"],["phê bình","비판하다","동사"],["khen ngợi","칭찬하다","동사"],["tranh luận","논쟁하다 · 토론하다","동사"],["thỏa thuận","합의하다 · 합의","동사 · 명사"],["cam kết","약속하다 · 서약하다","동사"],["nghĩa vụ","의무","명사"],["trách nhiệm","책임","명사"],["quyền lợi","권익 · 권리","명사"],["lợi ích","이익","명사"],["thiệt hại","피해","명사"],["rủi ro","위험한","형용사"],["an ninh","안보 · 치안","명사"],["quốc phòng","국방","명사"],["đối ngoại","대외적인","형용사"],["hợp tác","협력하다","동사"],["hội nhập","통합하다 · 융화하다","동사"],["toàn cầu","전세계적인","형용사"],["khu vực","지역 · 구역","명사"],["địa phương","지방 · 지역","명사"],["cộng đồng","공동체","명사"],["dân tộc","민족","명사"],["bản sắc","정체성","명사"],["truyền thống","전통","명사"],["hiện đại","현대적인","형용사"],["cổ xưa","고대의","형용사"],["văn minh","문명 · 문명적인","명사 · 형용사"],["phát minh","발명하다","동사"],["sáng tạo","창조하다 · 창의적인","동사 · 형용사"],["khám phá","탐험하다 · 발견하다","동사"],["trải nghiệm","체험하다","동사"],["kiến thức","지식","명사"],["kỹ năng","기술 · 기능","명사"],["kinh nghiệm","경험","명사"],["trình độ","수준 · 정도","명사"],["khả năng","능력","명사"],["mức độ","정도 · 수준","명사"],["phạm vi","범위","명사"],["lĩnh vực","분야 · 영역","명사"],["xu hướng","추세 · 경향","명사"],["nguồn lực","자원 · 재원","명사"],["ngân sách","예산","명사"],["đầu tư","투자하다","동사"],["tăng trưởng","성장하다","동사"],["suy thoái","쇠퇴하다 · 침체하다","동사"],["thất nghiệp","실직하다","동사"]
+];
 let onlineWords = [];
 try{
   const _ow = JSON.parse(localStorage.getItem(ONLINE_WORDS_KEY) || "[]");
@@ -829,6 +840,29 @@ try{
     }).filter(function(w){ return w.vi && w.ko && !/[\uac00-\ud7a3]/.test(w.vi) && w.vi.length <= 40; });
   }
 }catch(e){ onlineWords = []; }
+(function mergeSeedWords(){
+  const builtNorms = new Set(WORDS.map(function(w){ return normalize(w.vi); }));
+  const byNorm = new Map(onlineWords.map(function(w){ return [normalize(w.vi), w]; }));
+  function addSeeds(list, adv){
+    list.forEach(function(s){
+      const k = normalize(s[0]);
+      if(builtNorms.has(k)) return;
+      if(byNorm.has(k)){
+        if(adv) byNorm.get(k).adv = true;
+        return;
+      }
+      const w = {
+        vi:s[0], ko:s[1], pos:s[2] || "명사", pron:"", ex:"", exKo:"",
+        synRaw:[], antRaw:[], region:s[3] || "common",
+        synWords:[], antWords:[], isOnlineSeed:true, adv:!!adv
+      };
+      onlineWords.push(w);
+      byNorm.set(k, w);
+    });
+  }
+  addSeeds(ONLINE_SEED_RAW, false);
+  addSeeds(ADVANCED_SEED_RAW, true);
+})();
 function allQuizWords(){ return WORDS.concat(onlineWords); }
 function detectRegionText(t){
   const s = String(t || "");
@@ -1559,7 +1593,7 @@ function onlineSectionHtml(w){
     html += '<p class="gloss-line"><span class="src">번역</span> <b>' + esc(info.koGloss) + '</b></p>';
   }
   if(info.enGlossesKo && info.enGlossesKo.filter(Boolean).length){
-    html += '<p class="gloss-line"><span class="src">뜻</span> ' + esc(info.enGlossesKo.filter(Boolean).slice(0, 3).join(" · ")) + '</p>';
+    html += '<p class="gloss-line"><span class="src">뜻</span> ' + esc(Array.from(new Set(info.enGlossesKo.filter(Boolean))).slice(0, 3).join(" · ")) + '</p>';
   }
   if(info.enGlossGroupsKo && info.enGlossGroupsKo.length > 1){
     info.enGlossGroupsKo.slice(0, 3).forEach(function(g){
@@ -2042,7 +2076,7 @@ function distractorCount(){
   return 3;
 }
 function pickDistractorWords(exclude, n, targetWord){
-  const pool = allQuizWords().filter(function(x){
+  const pool = onlineWords.filter(function(x){
     return !(exclude && exclude.has(x));
   });
   let ordered;
@@ -2076,7 +2110,14 @@ function hintFor(w, mode){
 }
 function quizPool(){
   const now = Date.now();
-  const basePool = allQuizWords().filter(function(w){ return regionMatches(w, quizRegion); });
+  let basePool = onlineWords.filter(function(w){ return regionMatches(w, quizRegion); });
+  if(quizDifficulty === "hard" || quizDifficulty === "challenge"){
+    const advPool = basePool.filter(function(w){ return w.adv; });
+    if(advPool.length >= 6) basePool = advPool;
+  } else if(quizDifficulty === "easy"){
+    const easyPool = basePool.filter(function(w){ return !w.adv; });
+    if(easyPool.length >= 6) basePool = easyPool;
+  }
   const due = basePool.filter(function(w){
     const r = srsData[normalize(w.vi)];
     return !r || r.due <= now;
@@ -2395,6 +2436,9 @@ function realDayNumNow(){
 function dailyBatchKey(){ return todayKey() + ":" + dailyAdvances + ":" + dailyRegion; }
 function seededShuffle(arr, seed){
   let s = (seed >>> 0) || 1;
+  s = Math.imul(s ^ (s >>> 16), 2246822519) >>> 0;
+  s = Math.imul(s ^ (s >>> 13), 3266489917) >>> 0;
+  s = ((s ^ (s >>> 16)) >>> 0) || 1;
   function rand(){
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
@@ -2417,7 +2461,7 @@ function dailyWordsForDayNum(dayNum){
   for(let i = 0; i < perDay; i++) out.push(order[(start + i) % order.length]);
   return out;
 }
-const DAILY_SEL_KEY = "vietlink:dailySelection:v1";
+const DAILY_SEL_KEY = "vietlink:dailySelection:v2";
 let dailySelectionMap = (function(){
   try{
     const v = JSON.parse(localStorage.getItem(DAILY_SEL_KEY) || "{}");
@@ -2446,7 +2490,7 @@ function computeDailySelection(){
     return 0;
   }
   const tiers = [[], [], []];
-  allQuizWords().filter(function(w){ return regionMatches(w, dailyRegion); }).forEach(function(w){ tiers[tierOf(w)].push(w); });
+  onlineWords.filter(function(w){ return regionMatches(w, dailyRegion); }).forEach(function(w){ tiers[tierOf(w)].push(w); });
   const ordered = seededShuffle(tiers[0], (dayNum * 31 + 7) >>> 0)
     .concat(seededShuffle(tiers[1], (dayNum * 17 + 3) >>> 0))
     .concat(seededShuffle(tiers[2], (dayNum * 13 + 5) >>> 0));
@@ -2494,9 +2538,9 @@ function renderDailyWords(){
     const done = doneSet.has(normalize(w.vi));
     return '<div class="daily-word' + (done ? " done" : "") + '">' +
       '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">' +
-      '<span class="dw-vi">' + esc(w.vi) + (w.region === "south" ? ' <span style="font-size:10px;color:var(--amber);font-weight:950">남부</span>' : w.region === "north" ? ' <span style="font-size:10px;color:#3538cd;font-weight:950">북부</span>' : "") + "</span>" +
+      '<span class="dw-vi" data-daily-open="' + esc(encodeURIComponent(w.vi)) + '" style="cursor:pointer" title="사전에서 열기">' + esc(w.vi) + (w.region === "south" ? ' <span style="font-size:10px;color:var(--amber);font-weight:950">남부</span>' : w.region === "north" ? ' <span style="font-size:10px;color:#3538cd;font-weight:950">북부</span>' : "") + "</span>" +
       '<button type="button" class="daily-check' + (done ? " on" : "") + '" data-daily-check="' + esc(encodeURIComponent(w.vi)) + '" aria-label="외웠어요 표시">' + (done ? "✓" : "○") + "</button></div>" +
-      '<div class="dw-pron">/' + esc(w.pron) + '/</div>' +
+      (w.pron ? '<div class="dw-pron">/' + esc(w.pron) + '/</div>' : "") +
       '<div class="dw-ko">' + esc(w.ko) + "</div>" +
       (w.ex ? '<div class="dw-ex">' + esc(w.ex) + "<br><span>" + esc(w.exKo) + "</span></div>" : "") +
       '<button type="button" class="copy-btn" style="margin-top:7px;padding:6px 10px;font-size:12px" data-speak-expr="' + esc(encodeURIComponent(w.vi)) + '">듣기</button>' +
@@ -2508,7 +2552,7 @@ function renderDashboard(){
   if(!dueEl) return;
   const now = Date.now();
   let due = 0, seen = 0, correct = 0, wrong = 0;
-  allQuizWords().forEach(function(w){
+  onlineWords.forEach(function(w){
     const r = srsData[normalize(w.vi)];
     if(!r || r.due <= now) due++;
     if(r && r.seen > 0){ seen++; correct += r.correct || 0; wrong += r.wrong || 0; }
@@ -2519,7 +2563,7 @@ function renderDashboard(){
   const tot = correct + wrong;
   document.getElementById("statAccuracy").textContent = tot ? Math.round((correct / tot) * 100) + "%" : "—";
   const info = document.getElementById("deckInfo");
-  if(info) info.textContent = "복습 예정 " + due + "개 · 전체 " + allQuizWords().length + "개(온라인 단어 포함) 중 학습 시작한 단어 " + seen + "개";
+  if(info) info.textContent = "복습 예정 " + due + "개 · 전체 " + onlineWords.length + "개(온라인 단어) 중 학습 시작한 단어 " + seen + "개";
   renderJournalBank();
 }
 const EXPRESSIONS = [
@@ -2905,6 +2949,102 @@ const PASSAGES = [
       {q:"젊은 세대의 특징으로 언급된 것은 무엇인가요?", choices:["기술에 익숙하고 현대적 생활 방식을 추구한다","전통을 가장 중시한다","안정을 추구한다","공부하지 않는다"], answer:0, explain:"젊은 세대는 기술 사용에 익숙하고 현대적 생활을 추구한다고 했습니다."},
       {q:"세대 차이에서 생기는 문제는 무엇인가요?", choices:["서로를 이해하기 어렵고 의견이 엇갈린다","대화가 늘어난다","경제적으로 좋아진다","집이 커진다"], answer:0, explain:"이해하기 어렵거나 의견이 다를 때가 있다고 했습니다."},
       {q:"글쓴이가 제시한 해결책은 무엇인가요?", choices:["젊은 세대가 양보하기","서로의 관점을 듣고 존중하기","따로 살기","기술을 금지하기"], answer:1, explain:"서로 듣고 존중하면 세대 간격이 배움의 기회가 된다고 했습니다."}
+    ]
+  },
+  {
+    id:"p13", cat:"문화", titleKo: "영화와 드라마", titleVi: "Phim ảnh và truyền hình",
+    text: [
+      "Ngày nay, phim truyền hình và điện ảnh trở thành một phần quan trọng trong đời sống giải trí của nhiều người. Nhờ các nền tảng xem phim trực tuyến, khán giả có thể xem bộ phim yêu thích ở bất cứ đâu và bất cứ lúc nào.",
+      "Tuy nhiên, một bộ phim hay không chỉ phụ thuộc vào kỹ xảo hiện đại mà còn cần kịch bản tốt và diễn xuất chân thật của diễn viên. Chính vì vậy, nhiều đạo diễn trẻ cố gắng xây dựng câu chuyện gần gũi với cuộc sống hằng ngày của khán giả."
+    ],
+    questions: [
+      {q:"온라인 스트리밍 덕분에 달라진 점은 무엇인가요?", choices:["언제 어디서든 좋아하는 영화를 볼 수 있다","극장 수가 늘었다","배우가 유명해졌다","영화 길이가 짧아졌다"], answer:0, explain:"온라인 플랫폼 덕분에 어디서든 언제든 원하는 영화를 볼 수 있게 됐다고 했습니다."},
+      {q:"좋은 영화에 필요한 요소로 언급된 것은 무엇인가요?", choices:["비싼 제작비","화려한 의상","좋은 대본과 진실한 연기","긴 러닝타임"], answer:2, explain:"현대적 기술만이 아니라 대본과 배우의 진실한 연기가 중요하다고 했습니다."},
+      {q:"젊은 감독들이 노력하는 것은 무엇인가요?", choices:["해외 촬영","관객 일상에 가까운 이야기 만들기","star 캐스팅","속편 제작"], answer:1, explain:"관객의 일상생활에 가까운 이야기를 만들려고 노력한다고 했습니다."}
+    ]
+  },
+  {
+    id:"p14", cat:"일상", titleKo: "사계절 날씨", titleVi: "Thời tiết bốn mùa",
+    text: [
+      "Việt Nam nằm trong vùng khí hậu nhiệt đới nên thời tiết thay đổi rõ rệt theo mùa. Mùa hè nóng và mưa nhiều, trong khi mùa đông ở miền Bắc lạnh và thường có sương mù.",
+      "Nhờ sự khác biệt này, mỗi mùa mang lại những món ăn và hoạt động riêng: mùa hè người ta thích đi tắm biển, còn mùa đông lại quây quần bên nồi lẩu nóng hổi."
+    ],
+    questions: [
+      {q:"베트남 날씨의 특징은 무엇인가요?", choices:["연중 맑다","계절에 따라 날씨가 뚜렷이 달라진다","겨울이 없다","눈이 자주 온다"], answer:1, explain:"열대기후라 계절에 따라 날씨가 뚜렷이 달라진다고 했습니다."},
+      {q:"북부 겨울의 특징은 무엇인가요?", choices:["덥고 건조하다","춥고 안개가 자주 끼다","비가 매일 온다","바람이 없다"], answer:1, explain:"북부 겨울은 춥고 안개가 자주 낀다고 했습니다."},
+      {q:"계절마다 다른 점으로 언급된 것은 무엇인가요?", choices:["음식과 활동이 계절마다 다르다","옷차림이 같다","음식이 같다","여행지가 같다"], answer:0, explain:"계절마다 음식과 활동이 달라진다고 했습니다."}
+    ]
+  },
+  {
+    id:"p15", cat:"교육", titleKo: "유학", titleVi: "Du học",
+    text: [
+      "Ngày càng nhiều sinh viên Việt Nam chọn đi du học để mở rộng kiến thức và trải nghiệm môi trường học tập mới. Du học giúp sinh viên nâng cao trình độ ngoại ngữ, rèn luyện tính độc lập và hiểu biết hơn về văn hóa của nước sở tại.",
+      "Tuy nhiên, chi phí du học thường khá cao, vì vậy nhiều bạn trẻ cần chuẩn bị kỹ về tài chính và kế hoạch học tập trước khi lên đường."
+    ],
+    questions: [
+      {q:"유학을 선택하는 이유로 언급된 것은 무엇인가요?", choices:["지식 확장과 새로운 학습 환경 경험","취업이 보장됨","여행이 자유로움","언어를 배울 필요 없음"], answer:0, explain:"지식을 넓히고 새로운 학습 환경을 경험하려는 이유가 제시됩니다."},
+      {q:"유학의 장점으로 언급되지 않은 것은 무엇인가요?", choices:["외국어 실력 향상","독립성 훈련","문화 이해","높은 수입 보장"], answer:3, explain:"언어 향상, 독립성, 문화 이해가 언급됐고 수입 보장은 언급되지 않았습니다."},
+      {q:"유학 준비 시 중요한 것은 무엇인가요?", choices:["재정과 학습 계획 준비","짐 싸기","친구 초대","비자 사진"], answer:0, explain:"비용이 많이 들므로 재정과 학습 계획을 꼼꼼히 준비해야 한다고 했습니다."}
+    ]
+  },
+  {
+    id:"p16", cat:"사회", titleKo: "창업", titleVi: "Khởi nghiệp",
+    text: [
+      "Khởi nghiệp đang trở thành lựa chọn của nhiều người trẻ có ý tưởng mới và khát vọng làm giàu. Một công ty khởi nghiệp thường bắt đầu từ quy mô nhỏ, nhưng nếu có sản phẩm tốt và chiến lược rõ ràng, doanh nghiệp có thể phát triển nhanh chóng.",
+      "Dù vậy, khởi nghiệp cũng đầy thách thức: thiếu vốn, cạnh tranh gay gắt và áp lực thời gian khiến không ít dự án phải dừng lại giữa chừng."
+    ],
+    questions: [
+      {q:"창업 기업이 시작할 때 규모는 어떤가요?", choices:["처음부터 대규모","작은 규모에서 시작","정부 지원으로 시작","해외에서 시작"], answer:1, explain:"스타트업은 보통 작은 규모에서 시작한다고 했습니다."},
+      {q:"창업의 어려움으로 언급된 것은 무엇인가요?", choices:["자본 부족, 치열한 경쟁, 시간 압박","사무실 부족","직원 부족","광고 부족"], answer:0, explain:"자본 부족과 치열한 경쟁, 시간 압박이 도전으로 제시됩니다."},
+      {q:"성공 조건으로 본문에 나온 것은 무엇인가요?", choices:["좋은 제품과 명확한 전략","빠른 확장","저렴한 가격","유명 투자자"], answer:0, explain:"좋은 제품과 명확한 전략이 있으면 빠르게 성장할 수 있다고 했습니다."}
+    ]
+  },
+  {
+    id:"p17", cat:"문화", titleKo: "책 읽기", titleVi: "Đọc sách",
+    text: [
+      "Đọc sách là thói quen tốt giúp con người mở rộng kiến thức và phát triển khả năng tư duy. Sách không chỉ cung cấp thông tin mà còn giúp người đọc rèn luyện sự tập trung và khả năng tưởng tượng.",
+      "Trong thời đại điện thoại, nhiều người trẻ vẫn giữ thói quen đọc sách giấy mỗi tối như một cách thư giãn và tránh xa màn hình."
+    ],
+    questions: [
+      {q:"책 읽기의 효과로 언급된 것은 무엇인가요?", choices:["집중력과 상상력 향상","시력 향상","수면 시간 증가","식욕 증가"], answer:0, explain:"집중력과 상상력을 기른다고 했습니다."},
+      {q:"요즘 젊은이들이 종이책을 읽는 이유는 무엇인가요?", choices:["스마트폰을 피하고 쉬기 위해","도서관 이용료 때문","친구 권유로","과제 때문"], answer:0, explain:"화면에서 벗어나 쉬는 방법으로 저녁 종이책 읽기를 유지한다고 했습니다."},
+      {q:"책이 주는 것으로 언급되지 않은 것은 무엇인가요?", choices:["정보 제공","사고력 발달","체력 향상","지식 확장"], answer:2, explain:"정보, 사고력, 지식은 언급됐지만 체력은 언급되지 않았습니다."}
+    ]
+  },
+  {
+    id:"p18", cat:"건강", titleKo: "스포츠", titleVi: "Thể thao",
+    text: [
+      "Thể thao không chỉ giúp cơ thể khỏe mạnh mà còn mang lại tinh thần sảng khoái cho người tập. Chọn một môn thể thao phù hợp với sở thích và thể chất sẽ giúp duy trì thói quen vận động lâu dài.",
+      "Bóng đá, cầu lông và bơi lội là những môn thể thao phổ biến được nhiều người Việt Nam yêu thích bởi dễ chơi và không tốn kém nhiều."
+    ],
+    questions: [
+      {q:"스포츠를 꾸준히 하려면 무엇이 중요하다고 했나요?", choices:["좋아하고 몸에 맞는 종목 선택","비싼 장비","대회 참가","매일 긴 시간 운동"], answer:0, explain:"취향과 체질에 맞는 종목을 골라야 오래 유지할 수 있다고 했습니다."},
+      {q:"인기 스포츠로 언급된 것은 무엇인가요?", choices:["축구, 배드민턴, 수영","야구, 테니스, 골프","스키, 바이애슬론","핸드볼, 럭비, 하키"], answer:0, explain:"축구, 배드민턴, 수영이 인기 종목으로 소개됩니다."},
+      {q:"스포츠의 정신적 효과는 무엇인가요?", choices:["피로 누적","상쾌한 정신 상태","식욕 감소","수면 방해"], answer:1, explain:"운동이 상쾌한 정신 상태를 준다고 했습니다."}
+    ]
+  },
+  {
+    id:"p19", cat:"문화", titleKo: "음악", titleVi: "Âm nhạc",
+    text: [
+      "Âm nhạc là một phần không thể thiếu trong đời sống tinh thần của con người. Mỗi thể loại nhạc, từ dân ca truyền thống đến nhạc trẻ hiện đại, đều phản ánh một phần văn hóa của xã hội.",
+      "Nghe nhạc giúp người ta thư giãn sau những giờ học tập và làm việc căng thẳng, đồng thời gắn kết mọi người lại gần nhau hơn trong các buổi gặp gỡ."
+    ],
+    questions: [
+      {q:"음악 장르가 반영하는 것은 무엇인가요?", choices:["사회의 문화 일부","개인의 취향만","경제 수준","기술 수준"], answer:0, explain:"각 장르가 사회 문화의 일부를 반영한다고 했습니다."},
+      {q:"음악 듣기의 효과로 언급된 것은 무엇인가요?", choices:["스트레스 후 휴식과 사람들과의 친밀감","집중력 저하","수면 장애","체력 소모"], answer:0, explain:"긴장된 학습·업무 후 휴식과 모임에서 사람들을 가깝게 한다고 했습니다."},
+      {q:"본문에서 예로 든 장르는 무엇인가요?", choices:["클래식과 재즈","전통 민요와 현대 대중음악","록과 힙합","오페라와 뮤지컬"], answer:1, explain:"전통 민요부터 현대 대중음악까지를 예로 들었습니다."}
+    ]
+  },
+  {
+    id:"p20", cat:"기술", titleKo: "인공지능 기술", titleVi: "Trí tuệ nhân tạo",
+    text: [
+      "Trí tuệ nhân tạo đang thay đổi nhiều lĩnh vực, từ giáo dục và y tế cho đến sản xuất và dịch vụ. Nhờ AI, con người có thể xử lý dữ liệu nhanh hơn, tìm kiếm thông tin chính xác hơn và tự động hóa những công việc lặp đi lặp lại.",
+      "Tuy nhiên, các chuyên gia cũng lưu ý rằng chúng ta cần sử dụng công nghệ này một cách có trách nhiệm để tránh phụ thuộc quá mức vào máy móc."
+    ],
+    questions: [
+      {q:"AI가 바꾸고 있는 분야로 언급된 것은 무엇인가요?", choices:["교육·의료·생산·서비스","농업만","관광만","스포츠만"], answer:0, explain:"교육, 의료, 생산, 서비스 등 여러 분야를 바꾼다고 했습니다."},
+      {q:"AI의 장점으로 언급된 것은 무엇인가요?", choices:["데이터 처리 속도와 정보 검색 정확도 향상","인력 감축만","비용 증가","오류 증가"], answer:0, explain:"데이터를 더 빨리 처리하고 정보를 더 정확히 찾는다고 했습니다."},
+      {q:"전문가들이 강조한 주의점은 무엇인가요?", choices:["책임감 있게 사용해 기계에 과의존 피하기","사용 금지","해외 기술 수입 금지","속도 늦추기"], answer:0, explain:"기계에 지나치게 의존하지 않도록 책임 있게 써야 한다고 했습니다."}
     ]
   }
 ];
@@ -3344,6 +3484,17 @@ function initStudy(){
       const i = parseInt(delJournal.getAttribute("data-del-journal"), 10);
       const list = loadArr(JOURNAL_KEY);
       if(i >= 0 && i < list.length){ list.splice(i, 1); saveArr(JOURNAL_KEY, list); renderJournalList(); }
+      return;
+    }
+    const dailyOpen = t.closest("[data-daily-open]");
+    if(dailyOpen){
+      let wv2 = "";
+      try{ wv2 = decodeURIComponent(dailyOpen.getAttribute("data-daily-open") || ""); }catch(err){ wv2 = dailyOpen.getAttribute("data-daily-open") || ""; }
+      if(wv2){
+        switchView("dict");
+        applyQuery(wv2, {});
+        submitSearch();
+      }
       return;
     }
     const dailyCheck = t.closest("[data-daily-check]");
