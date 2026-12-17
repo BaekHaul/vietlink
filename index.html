@@ -831,7 +831,7 @@ try{
   if(Array.isArray(_ow)){
     onlineWords = _ow.map(function(x){
       return {
-        vi:x.vi, ko:x.ko, pos:x.pos || "온라인 단어", pron:x.pron || "",
+        vi:x.vi, ko:shortenGlossText(x.ko), pos:x.pos || "온라인 단어", pron:x.pron || "",
         ex:x.ex || "", exKo:x.exKo || "",
         synRaw:x.synVi || [], antRaw:x.antVi || [],
         region: x.region || detectRegionText(x.ko),
@@ -1278,6 +1278,13 @@ function cleanMmViCandidate(s){
   if(!t || words.length > 4 || t.length > 45) return "";
   return t;
 }
+function cleanMmKoPhrase(s){
+  const t = String(s || "").trim().replace(/[.!?,]+$/, "").trim();
+  const words = t.split(/\s+/).filter(Boolean);
+  if(!t || words.length > 6 || t.length > 60) return "";
+  if(!/[\uac00-\ud7a3]/.test(t) && /^[A-Za-z ]+$/.test(t)) return "";
+  return t;
+}
 function cleanMmKoCandidate(s){
   const t = String(s || "").trim().replace(/[.!?,]+$/, "").trim();
   const words = t.split(/\s+/).filter(Boolean);
@@ -1359,13 +1366,13 @@ async function buildInfoByVi(term){
   if(!enGlossesKo.filter(Boolean).length || enGlossesKo.filter(Boolean).every(function(x){ return x.trim().length <= 2; })){
     if(viDefs.length){
       const vt = (await translateTexts([viDefs[0]], "vi", "ko", null))[0] || "";
-      if(vt) enGlossesKo = [vt];
+      if(vt) enGlossesKo = [shortenGlossText(vt)];
     }
   }
   const enGlossGroupsKo = [];
   if(viEntry && viEntry.glossGroups){
     for(const g of viEntry.glossGroups.slice(0, 3)){
-      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoCandidate);
+      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoPhrase);
       const kept = ks.filter(Boolean);
       if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
     }
@@ -1427,7 +1434,7 @@ async function buildInfoByKo(term){
   const enGlossGroupsKo = [];
   if(viEntry && viEntry.glossGroups){
     for(const g of viEntry.glossGroups.slice(0, 3)){
-      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoCandidate);
+      const ks = await translateTexts(g.glosses.slice(0, 2), "en", "ko", cleanMmKoPhrase);
       const kept = ks.filter(Boolean);
       if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
     }
@@ -1458,13 +1465,43 @@ function hangulSyllableOverlap(a, b){
   setA.forEach(function(ch){ if(ch !== "다" && setB.has(ch)) n++; });
   return n;
 }
+function shortenGlossText(t){
+  const s = String(t || "").trim().replace(/[.!?]+$/, "").trim();
+  if(!s) return s;
+  if(s.length <= 35 && s.split(/\s+/).filter(Boolean).length <= 7) return s;
+  const first = s.split(/[,.;]/)[0].trim();
+  if(first.length >= 4) return first.length > 40 ? first.slice(0, 40).trim() : first;
+  return s.slice(0, 40).trim();
+}
+function pickShortGloss(cands){
+  const scored = (cands || []).filter(Boolean).map(function(t){
+    const clean = String(t).trim().replace(/\.$/, "");
+    const words = clean.split(/\s+/).filter(Boolean).length;
+    let score = 0;
+    if(words === 1) score += 4;
+    else if(words === 2) score += 3;
+    else if(words <= 4) score += 2;
+    else if(words <= 6) score += 1;
+    if(clean.length >= 3 && clean.length <= 20) score += 3;
+    else if(clean.length > 20 && clean.length <= 35) score += 1;
+    if(/[\uac00-\ud7a3]/.test(clean)) score += 2;
+    if(/[.!?]$/.test(String(t).trim())) score -= 1;
+    return {t:clean, score:score};
+  }).filter(function(x){ return x.t; });
+  if(!scored.length) return "";
+  scored.sort(function(a,b){ return b.score - a.score; });
+  return scored[0].t;
+}
 function makePseudo(term, info, isKo){
   const vi = info.viTitle || term;
   const mmKo = (info.koGloss || "").trim();
   const enKo = ((info.enGlossesKo || []).filter(Boolean))[0] || "";
   let ko = isKo ? term : (mmKo || enKo || term);
   if(!isKo){
-    if((!mmKo || mmKo.length <= 2) && enKo) ko = enKo;
+    const glossCands = [mmKo, enKo].concat((info.enGlossGroupsKo || []).reduce(function(acc, g){ return acc.concat(g.glossesKo || []); }, []));
+    const shortBest = pickShortGloss(glossCands);
+    if(shortBest) ko = shortBest;
+    else if((!mmKo || mmKo.length <= 2) && enKo) ko = enKo;
     else if(mmKo && enKo){
       const groups = info.enGlossGroupsKo || [];
       let bestG = "";
@@ -1477,6 +1514,7 @@ function makePseudo(term, info, isKo){
       });
       if(bestOv > 0) ko = bestG;
     }
+    ko = shortenGlossText(ko);
   }
   const ex0 = (info.examples && info.examples[0]) || null;
   return {
@@ -1593,12 +1631,12 @@ function onlineSectionHtml(w){
     html += '<p class="gloss-line"><span class="src">번역</span> <b>' + esc(info.koGloss) + '</b></p>';
   }
   if(info.enGlossesKo && info.enGlossesKo.filter(Boolean).length){
-    html += '<p class="gloss-line"><span class="src">뜻</span> ' + esc(Array.from(new Set(info.enGlossesKo.filter(Boolean))).slice(0, 3).join(" · ")) + '</p>';
+    html += '<p class="gloss-line"><span class="src">뜻</span> ' + esc(Array.from(new Set(info.enGlossesKo.filter(Boolean).map(shortenGlossText))).slice(0, 3).join(" · ")) + '</p>';
   }
   if(info.enGlossGroupsKo && info.enGlossGroupsKo.length > 1){
     info.enGlossGroupsKo.slice(0, 3).forEach(function(g){
       if(g.glossesKo && g.glossesKo.length){
-        html += '<p class="gloss-line"><span class="src">' + esc(mapPosLabel(g.pos)) + '</span> ' + esc(g.glossesKo.join(" · ")) + '</p>';
+        html += '<p class="gloss-line"><span class="src">' + esc(mapPosLabel(g.pos)) + '</span> ' + esc(g.glossesKo.map(shortenGlossText).join(" · ")) + '</p>';
       }
     });
   }
@@ -2069,7 +2107,7 @@ function shuffleArr(a){
   }
   return arr;
 }
-function firstGloss(w){ return (w.ko || "").split("·")[0].trim(); }
+function firstGloss(w){ return shortenGlossText((w.ko || "").split("·")[0].trim()); }
 function distractorCount(){
   if(quizDifficulty === "easy") return 2;
   if(quizDifficulty === "hard") return 4;
