@@ -837,7 +837,7 @@ try{
         region: x.region || detectRegionText(x.ko),
         synWords:[], antWords:[], isOnlineLearned:true
       };
-    }).filter(function(w){ return w.vi && w.ko && !/[\uac00-\ud7a3]/.test(w.vi) && w.vi.length <= 40; });
+    }).filter(function(w){ return w.vi && w.ko && !/[\uac00-\ud7a3]/.test(w.vi) && w.vi.length <= 40 && w.ko.split(/\s+/).filter(Boolean).length <= 9; });
   }
 }catch(e){ onlineWords = []; }
 (function mergeSeedWords(){
@@ -1377,11 +1377,12 @@ async function buildInfoByVi(term){
       if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
     }
   }
+  const viDefKo = viDefs.length ? ((await translateTexts([viDefs[0]], "vi", "ko", null))[0] || "") : "";
   let localizedExamples = await localizeExamples(viEntry ? viEntry.examples : [], "vi");
   localizedExamples = await supplementExamples(localizedExamples, viTitle);
   localizedExamples = await normalizeExamples(localizedExamples);
   return {
-    viTitle: viTitle, koTerm: koTerm, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo,
+    viTitle: viTitle, koTerm: koTerm, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo, viDefKo: viDefKo,
     enGlosses: viEntry ? viEntry.glosses : [], enGlossesKo: enGlossesKo, viDefs: viDefs, koDefs: koDefs,
     synVi: viEntry ? viEntry.syn : [], antVi: viEntry ? viEntry.ant : [],
     synKo: synKo, antKo: antKo, synKoPairs: synKoPairs, antKoPairs: antKoPairs,
@@ -1439,11 +1440,12 @@ async function buildInfoByKo(term){
       if(kept.length) enGlossGroupsKo.push({pos: g.pos, glossesKo: kept});
     }
   }
+  const viDefKo = viDefs.length ? ((await translateTexts([viDefs[0]], "vi", "ko", null))[0] || "") : "";
   let localizedExamples = await localizeExamples(chosenExamples, chosenFromKo ? "ko" : "vi");
   localizedExamples = await supplementExamples(localizedExamples, viTitle);
   localizedExamples = await normalizeExamples(localizedExamples);
   return {
-    viTitle: viTitle, koTerm: koEntry ? koEntry.title : term, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo,
+    viTitle: viTitle, koTerm: koEntry ? koEntry.title : term, koGloss: mm.main, enGlossGroupsKo: enGlossGroupsKo, viDefKo: viDefKo,
     enGlosses: viEntry ? viEntry.glosses : [], enGlossesKo: enGlossesKo, viDefs: viDefs, koDefs: koDefs,
     synVi: viEntry ? viEntry.syn : [], antVi: viEntry ? viEntry.ant : [],
     synKo: synKo, antKo: antKo, synKoPairs: synKoPairs, antKoPairs: antKoPairs,
@@ -1498,21 +1500,34 @@ function makePseudo(term, info, isKo){
   const enKo = ((info.enGlossesKo || []).filter(Boolean))[0] || "";
   let ko = isKo ? term : (mmKo || enKo || term);
   if(!isKo){
-    const glossCands = [mmKo, enKo].concat((info.enGlossGroupsKo || []).reduce(function(acc, g){ return acc.concat(g.glossesKo || []); }, []));
-    const shortBest = pickShortGloss(glossCands);
-    if(shortBest) ko = shortBest;
-    else if((!mmKo || mmKo.length <= 2) && enKo) ko = enKo;
-    else if(mmKo && enKo){
-      const groups = info.enGlossGroupsKo || [];
-      let bestG = "";
-      let bestOv = 0;
-      groups.forEach(function(g){
-        (g.glossesKo || []).forEach(function(gk){
-          const ov = hangulSyllableOverlap(mmKo, gk);
-          if(ov > bestOv){ bestOv = ov; bestG = gk; }
-        });
+    const defKo = shortenGlossText(info.viDefKo || "");
+    const groupGlosses = (info.enGlossGroupsKo || []).reduce(function(acc, g){ return acc.concat(g.glossesKo || []); }, []);
+    const matchPool = groupGlosses.concat(defKo ? [defKo] : []);
+    function overlapOf(cand){
+      let best = 0;
+      matchPool.forEach(function(m){
+        const ov = hangulSyllableOverlap(cand, m);
+        if(ov > best) best = ov;
       });
-      if(bestOv > 0) ko = bestG;
+      return best;
+    }
+    const scored = [mmKo, enKo].concat(groupGlosses)
+      .map(function(c, i){
+        const ovMM = mmKo ? hangulSyllableOverlap(c, mmKo) : 0;
+        const ov = overlapOf(c);
+        let s = ovMM * 10 + ov * 3 - i;
+        const words = c.split(/\s+/).filter(Boolean).length;
+        if(words <= 4) s += 2;
+        if(c.length >= 3 && c.length <= 20) s += 1;
+        if(/[.!?]$/.test(String(c).trim())) s -= 2;
+        return {t:c, s:s};
+      })
+      .filter(function(x){ return x.t; })
+      .sort(function(a,b){ return b.s - a.s; });
+    if(scored.length && scored[0].s > -5) ko = scored[0].t;
+    else {
+      const fb = pickShortGloss([mmKo, enKo]);
+      if(fb) ko = fb;
     }
     ko = shortenGlossText(ko);
   }
@@ -1797,7 +1812,7 @@ function renderResults(){
       '<span class="star-btn' + (isFav(w) ? " on" : "") + '" data-fav="' + esc(encodeURIComponent(w.vi)) + '" role="button" aria-label="즐겨찾기">★</span>' +
       '<span class="card-vi">' + esc(w.vi) + '</span>' +
       (w.pron ? '<span class="card-pron">/' + esc(w.pron) + '/</span>' : '') +
-      '<span class="card-ko" style="display:block">' + esc(w.ko) + '</span>' +
+      '<span class="card-ko" style="display:block">' + esc(shortenGlossText(w.ko)) + '</span>' +
       '<span class="rel-preview">' + relPreview(w) + '</span>' +
       (w.ex ? ('<span class="card-ex"><span class="ex-vi">“' + esc(w.ex) + '”</span>' + (w.exKo ? '<span class="ex-ko">' + esc(w.exKo) + "</span>" : "") + "</span>") : "") +
       '</button>';
@@ -1843,7 +1858,7 @@ function renderDetail(){
         '<button type="button" class="icon-btn' + (isFav(w) ? " on" : "") + '" data-fav="' + esc(encodeURIComponent(w.vi)) + '" aria-label="즐겨찾기">★</button>' +
       '</span></div>' +
     '<div class="detail-vi">' + esc(w.vi) + '</div>' +
-    '<div class="detail-ko">' + esc(w.ko) + '</div>' +
+    '<div class="detail-ko">' + esc(shortenGlossText(w.ko)) + '</div>' +
     '<div class="speak-row">' +
       '<button type="button" class="speak-btn" data-action="speak">발음 듣기</button>' +
       '<button type="button" class="copy-btn" data-action="copy">단어 복사</button>' +
@@ -1903,7 +1918,7 @@ function renderSuggestions(){
   suggestionsEl.hidden = false;
   suggestionsEl.innerHTML = res.map(function(w){
     return '<button type="button" class="sugg" data-select="' + esc(encodeURIComponent(w.vi)) + '">' +
-      '<span class="vi">' + esc(w.vi) + '</span><span class="ko">' + esc(w.ko) + '</span>' +
+      '<span class="vi">' + esc(w.vi) + '</span><span class="ko">' + esc(shortenGlossText(w.ko)) + '</span>' +
       '<span class="pos">' + esc(w.pos) + '</span></button>';
   }).join("") + onlineBtn;
 }
@@ -2300,7 +2315,7 @@ function quizFeedbackHtml(q){
   const last = quizSession.idx + 1 >= quizSession.questions.length;
   return '<div class="feedback-box ' + (ok ? "ok" : "no") + '"><b>' + (quizSession.timedOut ? "시간 초과! 틀렸습니다" : (ok ? "정답입니다" : "틀렸습니다")) + "</b><br>" +
     toneNote + (quizSession.retryUsed && ok ? "한 번 틀린 뒤에 맞혔습니다.<br>" : "") +
-    "정답: <b>" + esc(w.vi) + "</b> — " + esc(w.ko) + "<br>" +
+    "정답: <b>" + esc(w.vi) + "</b> — " + esc(shortenGlossText(w.ko)) + "<br>" +
     relLine + exHtml +
     '<div style="margin-top:12px"><button type="button" class="search-btn" data-action="quizNext">' +
     (last ? "결과 보기" : "다음 문제") + "</button></div></div>";
@@ -2579,7 +2594,7 @@ function renderDailyWords(){
       '<span class="dw-vi" data-daily-open="' + esc(encodeURIComponent(w.vi)) + '" style="cursor:pointer" title="사전에서 열기">' + esc(w.vi) + (w.region === "south" ? ' <span style="font-size:10px;color:var(--amber);font-weight:950">남부</span>' : w.region === "north" ? ' <span style="font-size:10px;color:#3538cd;font-weight:950">북부</span>' : "") + "</span>" +
       '<button type="button" class="daily-check' + (done ? " on" : "") + '" data-daily-check="' + esc(encodeURIComponent(w.vi)) + '" aria-label="외웠어요 표시">' + (done ? "✓" : "○") + "</button></div>" +
       (w.pron ? '<div class="dw-pron">/' + esc(w.pron) + '/</div>' : "") +
-      '<div class="dw-ko">' + esc(w.ko) + "</div>" +
+      '<div class="dw-ko">' + esc(shortenGlossText(w.ko)) + "</div>" +
       (w.ex ? '<div class="dw-ex">' + esc(w.ex) + "<br><span>" + esc(w.exKo) + "</span></div>" : "") +
       '<button type="button" class="copy-btn" style="margin-top:7px;padding:6px 10px;font-size:12px" data-speak-expr="' + esc(encodeURIComponent(w.vi)) + '">듣기</button>' +
       "</div>";
