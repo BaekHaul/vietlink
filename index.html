@@ -1746,11 +1746,16 @@ function makePseudo(term, info, isKo){
   const vi = info.viTitle || term;
   const mmKo = (info.koGloss || "").trim();
   const enKo = ((info.enGlossesKo || []).filter(Boolean))[0] || "";
-  let ko = isKo ? term : (mmKo || enKo || term);
-  if(!isKo){
+  let ko = term;
+  if(!isKo || info.enSourceTerm) ko = mmKo || enKo || term;
+  else if(!isKo) ko = mmKo || enKo || term;
+  const isBuiltin = WORDS.some(function(x){ return normalize(x.vi) === normalize(vi); });
+  if(!isKo && !isBuiltin){
     const defKo = shortenGlossText(info.viDefKo || "");
     const groupGlosses = (info.enGlossGroupsKo || []).reduce(function(acc, g){ return acc.concat(g.glossesKo || []); }, []);
     const matchPool = groupGlosses.concat(defKo ? [defKo] : []);
+    const enGlosses = info.enGlosses || [];
+    const enDefKo = shortenGlossText(info.viDefKo || "");
     function overlapOf(cand){
       let best = 0;
       matchPool.forEach(function(m){
@@ -1759,11 +1764,26 @@ function makePseudo(term, info, isKo){
       });
       return best;
     }
+    function enScoreOf(candKo){
+      let best = 0;
+      enGlosses.forEach(function(g){
+        const words = (" " + String(g).toLowerCase() + " ").split(/[^a-z]+/).filter(Boolean);
+        void words;
+      });
+      enGlosses.forEach(function(g){
+        const words = String(g).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+        words.forEach(function(wd){
+          if(wd.length > 2 && String(candKo || "").toLowerCase().indexOf(wd + " ") >= 0) best = Math.max(best, 1);
+        });
+      });
+      return best;
+    }
     const scored = [mmKo, enKo].concat(groupGlosses)
       .map(function(c, i){
         const ovMM = mmKo ? hangulSyllableOverlap(c, mmKo) : 0;
         const ov = overlapOf(c);
-        let s = ovMM * 10 + ov * 3 - i;
+        const ovDef = enDefKo ? hangulSyllableOverlap(c, enDefKo) : 0;
+        let s = ovMM * 10 + ov * 3 + ovDef * 2 - i;
         const words = c.split(/\s+/).filter(Boolean).length;
         if(words <= 4) s += 2;
         if(c.length >= 3 && c.length <= 20) s += 1;
@@ -1777,6 +1797,7 @@ function makePseudo(term, info, isKo){
       const fb = pickShortGloss([mmKo, enKo]);
       if(fb) ko = fb;
     }
+    void enScoreOf;
     ko = shortenGlossText(ko);
   }
   const ex0 = (info.examples && info.examples[0]) || null;
@@ -1784,7 +1805,7 @@ function makePseudo(term, info, isKo){
     vi: vi, ko: ko, pos: mapPosLabel(info.posLabel), pron: "",
     ex: ex0 ? ex0.src : "", exKo: ex0 ? (ex0.transKo || "") : "",
     region: detectRegionText(ko + " " + ((info.viDefs || []).join(" "))),
-    en: ((info.enGlosses || [])[0] || ""),
+    en: ((info.enGlosses || [])[0] || info.enSourceTerm || ""),
     synWords: [], antWords: [], isOnline: true, onlineData: info, queryTerm: term
   };
 }
@@ -1806,8 +1827,10 @@ async function ensureOnlineInfo(w){
 async function lookupOnline(termRaw){
   const term = String(termRaw || "").trim();
   if(!term) return;
-  const isKo = isKoreanText(term);
-  const cacheKey = (isKo ? "ko:" : "vi:") + normalize(term);
+  const isEnSearch = /^[A-Za-z][A-Za-z\s'-]*$/.test(term);
+  const isKo = isKoreanText(term) || isEnSearch;
+  const isEn = isEnSearch;
+  const cacheKey = (isEn ? "en:" : (isKo ? "ko:" : "vi:")) + normalize(term);
   qInput.value = term; query = term; clearBtn.hidden = false;
   hideSuggestions();
   if(onlineCache.has(cacheKey)){
@@ -1823,6 +1846,7 @@ async function lookupOnline(termRaw){
   detailEl.scrollIntoView({behavior:"smooth", block:"start"});
   try{
     const info = isKo ? await buildInfoByKo(term) : await buildInfoByVi(term);
+    if(isEn && info) info.enSourceTerm = term;
     const pseudo = makePseudo(term, info, isKo);
     onlineCache.set(cacheKey, pseudo);
     onlineResult = pseudo;
