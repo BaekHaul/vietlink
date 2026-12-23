@@ -484,6 +484,7 @@
         <button type="button" class="mode-chip" data-mode="listening">듣기</button>
         <button type="button" class="mode-chip" data-mode="cloze">예문 빈칸</button>
         <button type="button" class="mode-chip" data-mode="structure">구조 퀴즈</button>
+        <button type="button" class="mode-chip" data-mode="enmeaning">영어 뜻</button>
       </div>
       <div class="mode-chips" id="countChips">
         <button type="button" class="mode-chip active" data-count="10">10문제</button>
@@ -569,161 +570,161 @@
 "use strict";
 /* [베트남어, 한국어 뜻, 품사, 한국어 근사발음, 예문(베트남어), 예문 뜻, 동의어(쉼표 구분), 반의어(쉼표 구분)] */
 const WORDS_RAW = [
-["vui", "기쁘다 · 즐겁다", "형용사", "부이", "Tôi rất vui hôm nay.", "오늘 아주 기뻐요.", "hạnh phúc", "buồn,chán", "common"],
-["buồn", "슬프다 · 우울하다", "형용사", "부온", "Tôi buồn quá.", "너무 슬퍼요.", "thất vọng", "vui,hạnh phúc", "common"],
-["hạnh phúc", "행복하다", "형용사 · 명사", "한 푹", "Tôi cảm thấy hạnh phúc.", "행복하다고 느껴요.", "vui", "buồn,thất vọng", "common"],
-["lo lắng", "걱정하다 · 불안하다", "동사 · 형용사", "로 랑", "Đừng lo lắng quá.", "너무 걱정하지 마세요.", "căng thẳng", "yên tâm,thoải mái", "common"],
-["yên tâm", "안심하다 · 마음이 놓이다", "동사 · 형용사", "이엔 땀", "Yên tâm đi, tôi sẽ đến.", "안심하세요, 갈게요.", "thoải mái", "lo lắng,nghi ngờ", "common"],
-["căng thẳng", "긴장하다 · 스트레스받다", "형용사 · 동사", "깡 탕", "Dạo này tôi căng thẳng quá.", "요즘 너무 긴장해요.", "lo lắng", "thư giãn,bình tĩnh", "common"],
-["thư giãn", "긴장을 풀다 · 휴식하다", "동사", "투 자안", "Cuối tuần tôi muốn thư giãn.", "주말에는 긴장을 풀고 싶어요.", "thoải mái,nghỉ ngơi", "căng thẳng", "common"],
-["thoải mái", "편안하다", "형용사", "토아이 마이", "Ở nhà thoải mái nhất.", "집이 가장 편해요.", "yên tâm,thư giãn", "khó chịu,bất tiện,căng thẳng", "common"],
-["khó chịu", "불편하다 · 기분 나쁘다", "형용사", "코 찌우", "Tôi cảm thấy khó chịu.", "기분이 불편해요.", "phiền phức", "dễ chịu,thoải mái", "common"],
-["dễ chịu", "편안하다 · 기분이 좋다", "형용사", "제 찌우", "Tôi cảm thấy dễ chịu.", "기분이 편안해요.", "thoải mái", "khó chịu", "common"],
-["mệt mỏi", "피곤하다", "형용사", "멧 모이", "Tôi mệt mỏi quá.", "너무 피곤해요.", "kiệt sức", "khỏe mạnh", "common"],
-["kiệt sức", "탈진하다 · 녹초가 되다", "동사 · 형용사", "끼엣 슥", "Sau chuyến đi tôi kiệt sức.", "여행 후 탈진했어요.", "mệt mỏi", "khỏe mạnh", "common"],
-["khỏe mạnh", "건강하다", "형용사", "쾨 망", "Anh ấy rất khỏe mạnh.", "그는 아주 건강해요.", "", "ốm,yếu", "common"],
-["ốm", "아프다 · 몸이 안 좋다", "형용사 · 동사", "옴", "Hôm nay tôi ốm.", "오늘 몸이 안 좋아요.", "yếu", "khỏe mạnh", "common"],
-["thất vọng", "실망하다", "동사 · 형용사", "탓 봉", "Tôi thất vọng về anh ta.", "그에게 실망했어요.", "buồn,chán", "hài lòng", "common"],
-["hài lòng", "만족하다", "동사 · 형용사", "하이 롱", "Tôi hài lòng với kết quả.", "결과에 만족해요.", "", "thất vọng,khó chịu", "common"],
-["tự hào", "자랑스럽다", "형용사", "뜨 하오", "Tôi tự hào về con gái mình.", "딸이 자랑스러워요.", "", "xấu hổ", "common"],
-["xấu hổ", "부끄럽다", "동사 · 형용사", "싸우 호", "Anh ấy xấu hổ lắm.", "그는 아주 부끄러워해요.", "mắc cỡ", "tự hào,tự tin", "common"],
-["mắc cỡ", "부끄럽다 · 쑥스럽다 (남부)", "동사 · 형용사", "막 꺼", "Anh ấy mắc cỡ lắm.", "그는 아주 부끄러워해요.", "xấu hổ", "tự tin", "south"],
-["thích", "좋아하다", "동사", "틱", "Tôi thích món này.", "이 음식을 좋아해요.", "yêu", "ghét,chán", "common"],
-["ghét", "싫어하다 · 미워하다", "동사", "겟", "Tôi ghét chờ đợi.", "기다리는 걸 싫어해요.", "", "thích,yêu", "common"],
-["yêu", "사랑하다 · 아끼다", "동사", "이에우", "Tôi yêu gia đình mình.", "가족을 사랑해요.", "thích", "ghét", "common"],
-["nhớ", "보고 싶다 · 생각난다", "동사", "녀", "Tôi nhớ nhà quá.", "집이 너무 보고 싶어요.", "", "quên", "common"],
-["quên", "잊다 · 잊어버리다", "동사", "꾸엔", "Tôi quên mất chìa khóa.", "열쇠를 잊어버렸어요.", "", "nhớ", "common"],
-["sợ", "무섭다 · 두렵다", "동사 · 형용사", "서", "Tôi sợ độ cao.", "높은 곳이 무서워요.", "lo lắng", "tự tin", "common"],
-["đẹp", "예쁘다 · 아름답다 · 멋지다", "형용사", "뎁", "Tôi thấy nơi này rất đẹp.", "여긴 아주 예뻐요.", "đẹp mắt", "xấu", "common"],
-["đẹp mắt", "보기 좋다 · 예쁘다", "형용사", "뎁 맛", "Ngôi nhà này đẹp mắt quá.", "이 집은 보기 좋아요.", "", "xấu", "common"],
-["xấu", "못생기다 · 나쁘다", "형용사", "싸우", "Thời tiết hôm nay xấu quá.", "오늘 날씨가 너무 안 좋아요.", "", "đẹp,tốt", "common"],
-["tốt", "좋다 · 훌륭하다", "형용사", "똑", "Kết quả này rất tốt.", "이 결과 아주 좋아요.", "", "xấu", "common"],
-["thú vị", "재미있다 · 흥미롭다", "형용사", "투 비", "Bộ phim này thú vị quá.", "이 영화 재미있어요.", "", "chán", "common"],
-["chán", "지루하다 · 질리다", "형용사", "짠", "Bộ phim này chán quá.", "이 영화 지루해요.", "", "thú vị,thích,vui", "common"],
-["nhanh", "빠르다", "형용사 · 부사", "냐인", "Anh ấy chạy rất nhanh.", "그는 아주 빨리 달려요.", "chóng,mau,lẹ", "chậm", "common"],
-["mau", "빠르게 · 서둘러", "형용사 · 부사", "마우", "Hãy mau lên nào.", "서둘러 주세요.", "nhanh", "chậm", "common"],
-["chóng", "빠르게 · 곧", "부사 · 형용사", "총", "Hãy làm chóng lên nhé.", "서둘러 해주세요.", "nhanh", "chậm", "common"],
-["chậm", "느리다", "형용사 · 부사", "쩜", "Máy tính này chậm quá.", "이 컴퓨터 너무 느려요.", "", "nhanh", "common"],
-["lớn", "크다", "형용사", "런", "Cái nhà này lớn quá.", "이 집 크네요.", "to", "nhỏ", "common"],
-["to", "크다", "형용사", "또", "Cái nhà này to quá.", "이 집이 크네요.", "lớn", "nhỏ", "common"],
-["nhỏ", "작다", "형용사", "녀오", "Cái túi này nhỏ quá.", "이 가방 너무 작아요.", "bé", "lớn", "common"],
-["bé", "작다", "형용사", "베", "Cái túi này bé quá.", "이 가방이 너무 작아요.", "nhỏ", "lớn", "common"],
-["nóng", "덥다 · 뜨겁다", "형용사", "농", "Trời hôm nay nóng quá.", "오늘 너무 더워요.", "", "lạnh", "common"],
-["lạnh", "춥다 · 차갑다", "형용사", "란", "Trời lạnh quá.", "날씨가 너무 추워요.", "", "nóng", "common"],
-["dễ", "쉽다", "형용사", "제", "Bài này dễ quá.", "이 문제 너무 쉬워요.", "đơn giản", "khó,phức tạp", "common"],
-["khó", "어렵다", "형용사", "코", "Bài này khó quá.", "이 문제 너무 어려워요.", "phức tạp", "dễ,đơn giản", "common"],
-["mạnh", "강하다", "형용사", "망", "Anh ấy rất mạnh.", "그는 힘이 세요.", "khỏe mạnh", "yếu", "common"],
-["yếu", "약하다", "형용사", "이에우", "Tôi cảm thấy yếu.", "힘이 없어요.", "ốm", "mạnh,khỏe mạnh", "common"],
-["đúng", "맞다 · 정확하다", "형용사", "둥", "Câu này đúng rồi.", "이 문장 맞아요.", "", "sai", "common"],
-["sai", "틀리다 · 잘못되다", "형용사 · 동사", "싸이", "Câu này sai rồi.", "이 문장 틀렸어요.", "", "đúng", "common"],
-["rẻ", "싸다", "형용사", "레", "Cái này rẻ quá.", "이거 너무 싸요.", "", "đắt", "common"],
-["đắt", "비싸다", "형용사", "닥", "Cái này đắt quá.", "이거 너무 비싸요.", "mắc", "rẻ", "common"],
-["mắc", "비싸다 (남부)", "형용사", "막", "Cái áo này mắc quá.", "이 옷이 너무 비싸요.", "đắt", "rẻ", "south"],
-["gần", "가깝다", "형용사 · 부사", "건", "Nhà tôi gần đây.", "집이 여기 가까워요.", "", "xa", "common"],
-["xa", "멀다", "형용사 · 부사", "싸", "Nhà anh xa quá.", "집이 너무 멀어요.", "", "gần", "common"],
-["mới", "새롭다 · 새로운", "형용사", "머이", "Cái áo này mới quá.", "이 옷 새거예요.", "", "cũ", "common"],
-["cũ", "오래되다 · 낡다", "형용사", "꾸", "Cái túi này cũ quá.", "이 가방 너무 낡았어요.", "", "mới", "common"],
-["nhiều", "많다", "형용사 · 부사", "니에우", "Người ở đây nhiều quá.", "여기 사람 너무 많아요.", "", "ít", "common"],
-["ít", "적다 · 약간", "형용사 · 부사", "잇", "Tôi có ít tiền.", "돈이 조금 있어요.", "", "nhiều", "common"],
-["sạch", "깨끗하다", "형용사", "삭", "Phòng sạch quá.", "방이 아주 깨끗해요.", "", "bẩn", "common"],
-["bẩn", "더럽다", "형용사", "번", "Áo bẩn quá.", "옷이 너무 더러워요.", "dơ", "sạch", "common"],
-["dơ", "더럽다 (남부)", "형용사", "저", "Áo tôi dơ quá.", "옷이 너무 더러워요.", "bẩn", "sạch", "south"],
-["ồn ào", "시끄럽다", "형용사", "온 아오", "Ở đây ồn ào quá.", "여기 너무 시끄러워요.", "", "yên tĩnh", "common"],
-["yên tĩnh", "조용하다", "형용사", "이엔 띵", "Ở đây yên tĩnh quá.", "여기 아주 조용해요.", "", "ồn ào", "common"],
-["bận", "바쁘다", "형용사 · 동사", "번", "Tôi bận hôm nay.", "오늘 바빠요.", "", "rảnh", "common"],
-["rảnh", "한가하다 · 시간이 있다", "형용사", "란", "Tôi rảnh vào chiều nay.", "오늘 오후 한가해요.", "", "bận", "common"],
-["sớm", "이르다 · 일찍", "부사 · 형용사", "솜", "Tôi đến sớm quá.", "너무 일찍 왔어요.", "", "muộn", "common"],
-["muộn", "늦다", "형용사 · 부사", "무온", "Tôi đến muộn rồi.", "늦었어요.", "trễ", "sớm", "common"],
-["trễ", "늦다 (남부에서 선호)", "형용사 · 부사", "쩨", "Tôi đến trễ rồi.", "늦게 도착했어요.", "muộn", "sớm", "south"],
-["quan trọng", "중요하다", "형용사", "꽌 쫑", "Sức khỏe quan trọng nhất.", "건강이 가장 중요해요.", "cần thiết", "bình thường", "common"],
-["cần thiết", "필요하다", "형용사", "껀 띠엣", "Nước cần thiết cho cuộc sống.", "물은 삶에 필요해요.", "quan trọng", "", "common"],
-["đơn giản", "간단하다", "형용사", "돈 자안", "Bài này đơn giản quá.", "이 문제 너무 간단해요.", "dễ", "phức tạp,rắc rối", "common"],
-["phức tạp", "복잡하다", "형용사", "푹 탑", "Vấn đề này phức tạp quá.", "이 문제는 너무 복잡해요.", "rắc rối,khó", "đơn giản,dễ", "common"],
-["rõ ràng", "분명하다 · 명확하다", "형용사", "로 랑", "Anh ấy nói rõ ràng quá.", "그는 아주 분명하게 말해요.", "", "mơ hồ", "common"],
-["mơ hồ", "모호하다 · 애매하다", "형용사", "머 호", "Câu này mơ hồ quá.", "이 문장 너무 애매해요.", "", "rõ ràng", "common"],
-["hợp lý", "합리적이다 · 타당하다", "형용사", "헙 리", "Giá này hợp lý.", "이 가격은 합리적이에요.", "", "vô lý", "common"],
-["vô lý", "터무니없다 · 이치에 맞지 않다", "형용사", "보 리", "Ý kiến đó vô lý quá.", "그 의견 너무 터무니없어요.", "", "hợp lý", "common"],
-["an toàn", "안전하다", "형용사", "안 또안", "Ở đây an toàn quá.", "여기 아주 안전해요.", "", "nguy hiểm", "common"],
-["nguy hiểm", "위험하다", "형용사", "응우이 히엠", "Việc này nguy hiểm quá.", "이 일은 너무 위험해요.", "", "an toàn", "common"],
-["tiện lợi", "편리하다", "형용사", "띠엔 러이", "Ứng dụng này tiện lợi quá.", "이 앱 너무 편리해요.", "thoải mái", "bất tiện", "common"],
-["bất tiện", "불편하다", "형용사", "밧 띠엔", "Ở đây bất tiện quá.", "여기 너무 불편해요.", "phiền phức,khó chịu", "tiện lợi,thoải mái", "common"],
-["chăm chỉ", "부지런하다", "형용사", "쩜 찌", "Anh ấy chăm chỉ lắm.", "그는 아주 부지런해요.", "siêng năng", "lười biếng", "common"],
-["siêng năng", "부지런하다 · 열심히 하다", "형용사", "씨엥 낭", "Cô ấy siêng năng lắm.", "그녀는 아주 부지런해요.", "chăm chỉ", "lười biếng", "common"],
-["lười biếng", "게으르다", "형용사", "르어이 비엥", "Đừng lười biếng nữa.", "더 이상 게으르지 마세요.", "", "chăm chỉ", "common"],
-["thân thiện", "친근하다 · 다정하다", "형용사", "턴 띠엔", "Cô ấy rất thân thiện.", "그녀는 아주 친근해요.", "", "lạnh nhạt", "common"],
-["lạnh nhạt", "냉담하다", "형용사", "란 냐트", "Anh ấy lạnh nhạt với tôi.", "그는 나에게 냉담해요.", "", "thân thiện", "common"],
-["thân thiết", "친밀하다", "형용사", "턴 띠엣", "Hai người thân thiết lắm.", "두 사람은 아주 친밀해요.", "", "xa lạ", "common"],
-["xa lạ", "낯설다", "형용사", "싸 라", "Anh ấy xa lạ với tôi.", "그는 나에게 아직 낯설어요.", "", "thân thiết", "common"],
-["tin tưởng", "신뢰하다 · 믿다", "동사", "띤 뜨엉", "Tôi tin tưởng bạn.", "당신을 믿어요.", "", "nghi ngờ", "common"],
-["nghi ngờ", "의심하다", "동사", "응이 응어", "Tôi nghi ngờ điều đó.", "그걸 의심해요.", "", "tin tưởng", "common"],
-["tôn trọng", "존중하다", "동사", "톤 쫑", "Tôi tôn trọng bạn.", "당신을 존중해요.", "", "khinh thường", "common"],
-["khinh thường", "경멸하다 · 무시하다", "동사", "낀 트엉", "Đừng khinh thường người khác.", "다른 사람을 무시하지 마세요.", "", "tôn trọng", "common"],
-["đồng ý", "동의하다", "동사", "동 이", "Tôi đồng ý với bạn.", "당신에게 동의해요.", "chấp nhận", "phản đối,từ chối", "common"],
-["phản đối", "반대하다", "동사", "판 도이", "Tôi phản đối kế hoạch này.", "이 계획에 반대해요.", "từ chối", "đồng ý,chấp nhận", "common"],
-["chấp nhận", "받아들이다", "동사", "쩝 녠", "Tôi chấp nhận kết quả.", "결과를 받아들여요.", "đồng ý", "từ chối,phản đối", "common"],
-["từ chối", "거절하다", "동사", "뜨 조이", "Anh ta từ chối tôi.", "그가 저를 거절했어요.", "", "chấp nhận,đồng ý", "common"],
-["bắt đầu", "시작하다", "동사", "밧 다우", "Chúng ta bắt đầu nhé.", "우리 시작해요.", "", "kết thúc", "common"],
-["kết thúc", "끝나다 · 마치다", "동사", "껫 툭", "Buổi họp kết thúc rồi.", "회의가 끝났어요.", "dừng lại", "bắt đầu", "common"],
-["tiếp tục", "계속하다", "동사", "띠엣 툭", "Hãy tiếp tục đi.", "계속 가세요.", "", "dừng lại", "common"],
-["dừng lại", "멈추다 · 그만하다", "동사", "증 라이", "Xe dừng lại ở đây.", "차가 여기 멈춰요.", "kết thúc", "tiếp tục,bắt đầu", "common"],
-["tăng", "늘다 · 증가하다", "동사", "땅", "Giá tăng rồi.", "가격이 올랐어요.", "", "giảm", "common"],
-["giảm", "줄다 · 떨어지다", "동사", "자암", "Giá giảm rồi.", "가격이 떨어졌어요.", "", "tăng", "common"],
-["tiết kiệm", "절약하다", "동사", "띠엣 끼엠", "Tôi tiết kiệm tiền.", "돈을 절약해요.", "", "lãng phí", "common"],
-["lãng phí", "낭비하다", "동사", "랑 피", "Đừng lãng phí thời gian.", "시간을 낭비하지 마세요.", "", "tiết kiệm", "common"],
-["cố gắng", "노력하다", "동사", "꼬 깡", "Hãy cố gắng lên.", "노력해 봐요.", "chăm chỉ", "bỏ cuộc,lười biếng", "common"],
-["bỏ cuộc", "포기하다", "동사", "보 꾸옥", "Đừng bỏ cuộc nhé.", "포기하지 마세요.", "", "cố gắng,tiếp tục", "common"],
-["giúp đỡ", "돕다", "동사", "줍 도", "Cảm ơn bạn giúp đỡ tôi.", "도와줘서 고마워요.", "", "làm phiền", "common"],
-["làm phiền", "방해하다 · 폐를 끼치다", "동사", "람 피엔", "Xin lỗi vì làm phiền bạn.", "방해해서 죄송해요.", "", "giúp đỡ", "common"],
-["giải thích", "설명하다", "동사", "자이 틱", "Anh có thể giải thích không?", "설명해 줄 수 있어요?", "", "", "common"],
-["tìm", "찾다", "동사", "띰", "Tôi tìm chìa khóa.", "열쇠를 찾고 있어요.", "", "mất", "common"],
-["mất", "잃다 · 없어지다", "동사", "맛", "Tôi mất điện thoại rồi.", "휴대폰을 잃어버렸어요.", "", "còn,tìm,giữ", "common"],
-["còn", "아직 · 남아 있다", "부사 · 동사", "꼰", "Tôi còn tiền.", "돈이 아직 남아 있어요.", "", "mất", "common"],
-["giữ", "지키다 · 보관하다", "동사", "지우", "Tôi giữ điện thoại cẩn thận.", "휴대폰을 조심해서 보관해요.", "", "vứt bỏ,mất", "common"],
-["vứt bỏ", "버리다", "동사", "붓 보", "Đừng vứt bỏ đồ này.", "이 물건을 버리지 마세요.", "", "giữ", "common"],
-["gửi", "보내다", "동사", "그이", "Tôi gửi email rồi.", "이메일을 보냈어요.", "", "nhận", "common"],
-["nhận", "받다", "동사", "년", "Tôi nhận được quà rồi.", "선물을 받았어요.", "", "gửi", "common"],
-["mua", "사다", "동사", "무아", "Tôi mua cái này rồi.", "이걸 샀어요.", "sắm", "bán", "common"],
-["sắm", "사다 · 장만하다", "동사", "쌈", "Tôi sắm một chiếc xe mới.", "새 차 한 대를 장만했어요.", "mua", "bán", "common"],
-["bán", "팔다", "동사", "반", "Anh ấy bán xe rồi.", "그가 차를 팔았어요.", "", "mua", "common"],
-["mở", "열다", "동사", "머", "Cửa mở rồi.", "문이 열렸어요.", "", "đóng", "common"],
-["đóng", "닫다", "동사", "동", "Cửa đóng rồi.", "문이 닫혔어요.", "", "mở", "common"],
-["đi", "가다", "동사", "디", "Tôi đi học mỗi ngày.", "매일 학교에 가요.", "", "đến", "common"],
-["đến", "오다 · 도착하다", "동사", "덴", "Khi nào anh đến?", "언제 와요?", "tới", "đi", "common"],
-["tới", "오다 · 도착하다 · ~까지", "동사", "떠이", "Khi nào bạn tới?", "언제 와요?", "đến", "đi", "common"],
-["nói", "말하다", "동사", "노이", "Anh ấy nói tiếng Việt.", "그는 베트남어를 말해요.", "", "im lặng", "common"],
-["im lặng", "침묵하다 · 조용히 있다", "동사 · 형용사", "임 랑", "Hãy im lặng một chút.", "잠시 조용히 해요.", "yên tĩnh", "nói", "common"],
-["nghe", "듣다", "동사", "응어", "Tôi nghe rõ rồi.", "잘 들려요.", "", "", "common"],
-["hiểu", "이해하다 · 알아듣다", "동사", "히에우", "Tôi hiểu rồi.", "이해했어요.", "biết", "hiểu nhầm", "common"],
-["hiểu nhầm", "오해하다", "동사", "히에우 념", "Chắc bạn hiểu nhầm rồi.", "오해한 것 같아요.", "", "hiểu", "common"],
-["biết", "알다", "동사", "비엣", "Tôi biết bạn ở đây.", "당신이 여기 있는 걸 알아요.", "hiểu", "", "common"],
-["học", "배우다 · 공부하다", "동사", "혹", "Tôi học tiếng Việt mỗi ngày.", "매일 베트남어를 공부해요.", "", "dạy", "common"],
-["dạy", "가르치다", "동사", "자이", "Cô ấy dạy tiếng Hàn Quốc.", "그녀는 한국어를 가르쳐요.", "", "học", "common"],
-["đợi", "기다리다", "동사", "도이", "Tôi đợi bạn ở đây.", "여기서 당신을 기다려요.", "", "", "common"],
-["chuẩn bị", "준비하다", "동사", "쩐 비", "Tôi chuẩn bị bài trước khi đi học.", "학교 가기 전에 숙제를 준비해요.", "", "", "common"],
-["quyết định", "결정하다", "동사", "꾸옛 딘", "Tôi quyết định rồi.", "결정했어요.", "chọn", "", "common"],
-["chọn", "선택하다", "동사", "쫀", "Tôi chọn cái này.", "이걸 선택해요.", "quyết định", "", "common"],
-["thay đổi", "바꾸다 · 변하다", "동사", "타이 도이", "Tôi thay đổi kế hoạch.", "계획을 바꿨어요.", "", "giữ", "common"],
-["ngủ", "자다", "동사", "응우", "Tôi ngủ sớm hôm nay.", "오늘 일찍 자요.", "nghỉ ngơi", "", "common"],
-["nghỉ ngơi", "휴식하다", "동사", "응이 응어이", "Tôi cần nghỉ ngơi.", "쉬어야 해요.", "thư giãn,ngủ", "căng thẳng", "common"],
-["bình tĩnh", "침착하다", "형용사", "빙 띵", "Hãy bình tĩnh lại.", "침착해요.", "yên tâm", "căng thẳng,lo lắng", "common"],
-["tự tin", "자신 있다", "동사 · 형용사", "뜨 띤", "Tôi rất tự tin.", "저는 자신 있어요.", "", "sợ,xấu hổ,lo lắng", "common"],
-["đặc biệt", "특별하다", "형용사", "닥 비엣", "Hôm nay đặc biệt quá.", "오늘이 너무 특별해요.", "", "bình thường", "common"],
-["bình thường", "평범하다 · 보통이다", "형용사", "빙 트엉", "Mọi chuyện bình thường.", "모든 일이 평범해요.", "", "đặc biệt", "common"],
-["phiền phức", "성가시다 · 귀찮다", "형용사", "피엔 푹", "Thủ tục này phiền phức quá.", "이 절차 너무 성가셔요.", "rắc rối,bất tiện,khó chịu", "tiện lợi,đơn giản", "common"],
-["rắc rối", "번거롭다 · 복잡하다", "형용사", "락 로이", "Việc này rắc rối quá.", "이 일은 너무 번거로워요.", "phiền phức,phức tạp", "đơn giản", "common"],
-["lợn", "돼지 (북부)", "명사", "런", "Nhà tôi nuôi lợn.", "우리 집은 돼지를 키워요.", "heo", "", "north"],
-["ngô", "옥수수 (북부)", "명사", "응오", "Tôi thích ăn ngô luộc.", "옥수수 찐 것을 좋아해요.", "bắp", "", "north"],
-["quả", "과일·열매의 단위사 (북부)", "명사 · 단위사", "꾸아", "Tôi ăn một quả táo.", "사과 하나를 먹어요.", "trái", "", "north"],
-["tớ", "나 (북부, 친구 사이)", "대명사", "떠", "Tớ thích học tiếng Việt.", "나는 베트남어 배우는 걸 좋아해요.", "tui", "", "north"],
-["cậu", "너 (북부, 친구 사이)", "대명사", "꺼우", "Cậu có khỏe không?", "너 건강하니?", "", "", "north"],
-["dĩa", "접시 (북부 표기)", "명사", "지아", "Cái dĩa này đẹp quá.", "이 접시가 예뻐요.", "đĩa", "", "north"],
-["heo", "돼지 (남부)", "명사", "헤오", "Nhà tôi nuôi heo.", "우리 집은 돼지를 키워요.", "lợn", "", "south"],
-["bắp", "옥수수 (남부)", "명사", "밥", "Tôi thích ăn bắp luộc.", "옥수수 찐 것을 좋아해요.", "ngô", "", "south"],
-["trái", "과일·열매의 단위사 (남부)", "명사 · 단위사", "짜이", "Tôi ăn một trái táo.", "사과 하나를 먹어요.", "quả", "", "south"],
-["lẹ", "빠르게 (남부)", "부사 · 형용사", "래", "Hãy đi lẹ lên nào.", "서둘러 가요.", "nhanh", "chậm", "south"],
-["tui", "나 (남부 구어)", "대명사", "뚜이", "Tui thích học tiếng Việt.", "나는 베트남어 배우는 걸 좋아해요.", "tớ", "", "south"],
-["mày", "너 (남부 구어, 반말)", "대명사", "마이", "Mày đi đâu đấy?", "너 어디 가니?", "", "", "south"],
-["đĩa", "접시", "명사", "디아", "Cái đĩa này đẹp quá.", "이 접시가 예뻐요.", "dĩa", "", "common"]
+["vui", "기쁘다 · 즐겁다", "형용사", "부이", "Tôi rất vui hôm nay.", "오늘 아주 기뻐요.", "hạnh phúc", "buồn,chán", "common", "merry; joyful; gay"],
+["buồn", "슬프다 · 우울하다", "형용사", "부온", "Tôi buồn quá.", "너무 슬퍼요.", "thất vọng", "vui,hạnh phúc", "common", ""],
+["hạnh phúc", "행복하다", "형용사 · 명사", "한 푹", "Tôi cảm thấy hạnh phúc.", "행복하다고 느껴요.", "vui", "buồn,thất vọng", "common", "happy"],
+["lo lắng", "걱정하다 · 불안하다", "동사 · 형용사", "로 랑", "Đừng lo lắng quá.", "너무 걱정하지 마세요.", "căng thẳng", "yên tâm,thoải mái", "common", "to be worried; to worry; to be anxious"],
+["yên tâm", "안심하다 · 마음이 놓이다", "동사 · 형용사", "이엔 땀", "Yên tâm đi, tôi sẽ đến.", "안심하세요, 갈게요.", "thoải mái", "lo lắng,nghi ngờ", "common", "to be reassured"],
+["căng thẳng", "긴장하다 · 스트레스받다", "형용사 · 동사", "깡 탕", "Dạo này tôi căng thẳng quá.", "요즘 너무 긴장해요.", "lo lắng", "thư giãn,bình tĩnh", "common", "strained; stressed; tense"],
+["thư giãn", "긴장을 풀다 · 휴식하다", "동사", "투 자안", "Cuối tuần tôi muốn thư giãn.", "주말에는 긴장을 풀고 싶어요.", "thoải mái,nghỉ ngơi", "căng thẳng", "common", "to relax"],
+["thoải mái", "편안하다", "형용사", "토아이 마이", "Ở nhà thoải mái nhất.", "집이 가장 편해요.", "yên tâm,thư giãn", "khó chịu,bất tiện,căng thẳng", "common", "relaxed; at ease"],
+["khó chịu", "불편하다 · 기분 나쁘다", "형용사", "코 찌우", "Tôi cảm thấy khó chịu.", "기분이 불편해요.", "phiền phức", "dễ chịu,thoải mái", "common", "uncomfortable; uneasy; intolerable"],
+["dễ chịu", "편안하다 · 기분이 좋다", "형용사", "제 찌우", "Tôi cảm thấy dễ chịu.", "기분이 편안해요.", "thoải mái", "khó chịu", "common", ""],
+["mệt mỏi", "피곤하다", "형용사", "멧 모이", "Tôi mệt mỏi quá.", "너무 피곤해요.", "kiệt sức", "khỏe mạnh", "common", "tired, exhausted"],
+["kiệt sức", "탈진하다 · 녹초가 되다", "동사 · 형용사", "끼엣 슥", "Sau chuyến đi tôi kiệt sức.", "여행 후 탈진했어요.", "mệt mỏi", "khỏe mạnh", "common", "exhausted, worn-out"],
+["khỏe mạnh", "건강하다", "형용사", "쾨 망", "Anh ấy rất khỏe mạnh.", "그는 아주 건강해요.", "", "ốm,yếu", "common", ""],
+["ốm", "아프다 · 몸이 안 좋다", "형용사 · 동사", "옴", "Hôm nay tôi ốm.", "오늘 몸이 안 좋아요.", "yếu", "khỏe mạnh", "common", "ill; sick"],
+["thất vọng", "실망하다", "동사 · 형용사", "탓 봉", "Tôi thất vọng về anh ta.", "그에게 실망했어요.", "buồn,chán", "hài lòng", "common", "disappointed"],
+["hài lòng", "만족하다", "동사 · 형용사", "하이 롱", "Tôi hài lòng với kết quả.", "결과에 만족해요.", "", "thất vọng,khó chịu", "common", "contented; satisfied"],
+["tự hào", "자랑스럽다", "형용사", "뜨 하오", "Tôi tự hào về con gái mình.", "딸이 자랑스러워요.", "", "xấu hổ", "common", "proud"],
+["xấu hổ", "부끄럽다", "동사 · 형용사", "싸우 호", "Anh ấy xấu hổ lắm.", "그는 아주 부끄러워해요.", "mắc cỡ", "tự hào,tự tin", "common", "to be ashamed; to be embarrassed"],
+["mắc cỡ", "부끄럽다 · 쑥스럽다 (남부)", "동사 · 형용사", "막 꺼", "Anh ấy mắc cỡ lắm.", "그는 아주 부끄러워해요.", "xấu hổ", "tự tin", "south", "shy; bashful"],
+["thích", "좋아하다", "동사", "틱", "Tôi thích món này.", "이 음식을 좋아해요.", "yêu", "ghét,chán", "common", ""],
+["ghét", "싫어하다 · 미워하다", "동사", "겟", "Tôi ghét chờ đợi.", "기다리는 걸 싫어해요.", "", "thích,yêu", "common", ""],
+["yêu", "사랑하다 · 아끼다", "동사", "이에우", "Tôi yêu gia đình mình.", "가족을 사랑해요.", "thích", "ghét", "common", ""],
+["nhớ", "보고 싶다 · 생각난다", "동사", "녀", "Tôi nhớ nhà quá.", "집이 너무 보고 싶어요.", "", "quên", "common", "to remember"],
+["quên", "잊다 · 잊어버리다", "동사", "꾸엔", "Tôi quên mất chìa khóa.", "열쇠를 잊어버렸어요.", "", "nhớ", "common", "to forget"],
+["sợ", "무섭다 · 두렵다", "동사 · 형용사", "서", "Tôi sợ độ cao.", "높은 곳이 무서워요.", "lo lắng", "tự tin", "common", "to fear; to be afraid"],
+["đẹp", "예쁘다 · 아름답다 · 멋지다", "형용사", "뎁", "Tôi thấy nơi này rất đẹp.", "여긴 아주 예뻐요.", "đẹp mắt", "xấu", "common", "beautiful"],
+["đẹp mắt", "보기 좋다 · 예쁘다", "형용사", "뎁 맛", "Ngôi nhà này đẹp mắt quá.", "이 집은 보기 좋아요.", "", "xấu", "common", "beautiful; pretty; pleasing to the senses"],
+["xấu", "못생기다 · 나쁘다", "형용사", "싸우", "Thời tiết hôm nay xấu quá.", "오늘 날씨가 너무 안 좋아요.", "", "đẹp,tốt", "common", ""],
+["tốt", "좋다 · 훌륭하다", "형용사", "똑", "Kết quả này rất tốt.", "이 결과 아주 좋아요.", "", "xấu", "common", ""],
+["thú vị", "재미있다 · 흥미롭다", "형용사", "투 비", "Bộ phim này thú vị quá.", "이 영화 재미있어요.", "", "chán", "common", ""],
+["chán", "지루하다 · 질리다", "형용사", "짠", "Bộ phim này chán quá.", "이 영화 지루해요.", "", "thú vị,thích,vui", "common", "dull, boring"],
+["nhanh", "빠르다", "형용사 · 부사", "냐인", "Anh ấy chạy rất nhanh.", "그는 아주 빨리 달려요.", "chóng,mau,lẹ", "chậm", "common", "fast; quick"],
+["mau", "빠르게 · 서둘러", "형용사 · 부사", "마우", "Hãy mau lên nào.", "서둘러 주세요.", "nhanh", "chậm", "common", "dense"],
+["chóng", "빠르게 · 곧", "부사 · 형용사", "총", "Hãy làm chóng lên nhé.", "서둘러 해주세요.", "nhanh", "chậm", "common", ""],
+["chậm", "느리다", "형용사 · 부사", "쩜", "Máy tính này chậm quá.", "이 컴퓨터 너무 느려요.", "", "nhanh", "common", "slow"],
+["lớn", "크다", "형용사", "런", "Cái nhà này lớn quá.", "이 집 크네요.", "to", "nhỏ", "common", "big; large"],
+["to", "크다", "형용사", "또", "Cái nhà này to quá.", "이 집이 크네요.", "lớn", "nhỏ", "common", "big, large"],
+["nhỏ", "작다", "형용사", "녀오", "Cái túi này nhỏ quá.", "이 가방 너무 작아요.", "bé", "lớn", "common", ""],
+["bé", "작다", "형용사", "베", "Cái túi này bé quá.", "이 가방이 너무 작아요.", "nhỏ", "lớn", "common", "small; little; tiny"],
+["nóng", "덥다 · 뜨겁다", "형용사", "농", "Trời hôm nay nóng quá.", "오늘 너무 더워요.", "", "lạnh", "common", "hot (temperature)"],
+["lạnh", "춥다 · 차갑다", "형용사", "란", "Trời lạnh quá.", "날씨가 너무 추워요.", "", "nóng", "common", "cold (having a low temperature)"],
+["dễ", "쉽다", "형용사", "제", "Bài này dễ quá.", "이 문제 너무 쉬워요.", "đơn giản", "khó,phức tạp", "common", "easy"],
+["khó", "어렵다", "형용사", "코", "Bài này khó quá.", "이 문제 너무 어려워요.", "phức tạp", "dễ,đơn giản", "common", "difficult; tough"],
+["mạnh", "강하다", "형용사", "망", "Anh ấy rất mạnh.", "그는 힘이 세요.", "khỏe mạnh", "yếu", "common", "strong; powerful; vigorous"],
+["yếu", "약하다", "형용사", "이에우", "Tôi cảm thấy yếu.", "힘이 없어요.", "ốm", "mạnh,khỏe mạnh", "common", ""],
+["đúng", "맞다 · 정확하다", "형용사", "둥", "Câu này đúng rồi.", "이 문장 맞아요.", "", "sai", "common", "right, correct, accurate, precise, proper, etc.; not wrong or improper"],
+["sai", "틀리다 · 잘못되다", "형용사 · 동사", "싸이", "Câu này sai rồi.", "이 문장 틀렸어요.", "", "đúng", "common", ""],
+["rẻ", "싸다", "형용사", "레", "Cái này rẻ quá.", "이거 너무 싸요.", "", "đắt", "common", "cheap, inexpensive"],
+["đắt", "비싸다", "형용사", "닥", "Cái này đắt quá.", "이거 너무 비싸요.", "mắc", "rẻ", "common", "expensive; dear; costly"],
+["mắc", "비싸다 (남부)", "형용사", "막", "Cái áo này mắc quá.", "이 옷이 너무 비싸요.", "đắt", "rẻ", "south", "to hang; to hook"],
+["gần", "가깝다", "형용사 · 부사", "건", "Nhà tôi gần đây.", "집이 여기 가까워요.", "", "xa", "common", "near; nearby; close (to)"],
+["xa", "멀다", "형용사 · 부사", "싸", "Nhà anh xa quá.", "집이 너무 멀어요.", "", "gần", "common", ""],
+["mới", "새롭다 · 새로운", "형용사", "머이", "Cái áo này mới quá.", "이 옷 새거예요.", "", "cũ", "common", "new (recently made or created)"],
+["cũ", "오래되다 · 낡다", "형용사", "꾸", "Cái túi này cũ quá.", "이 가방 너무 낡았어요.", "", "mới", "common", "old, but not ancient; compare and"],
+["nhiều", "많다", "형용사 · 부사", "니에우", "Người ở đây nhiều quá.", "여기 사람 너무 많아요.", "", "ít", "common", ""],
+["ít", "적다 · 약간", "형용사 · 부사", "잇", "Tôi có ít tiền.", "돈이 조금 있어요.", "", "nhiều", "common", ""],
+["sạch", "깨끗하다", "형용사", "삭", "Phòng sạch quá.", "방이 아주 깨끗해요.", "", "bẩn", "common", "clean"],
+["bẩn", "더럽다", "형용사", "번", "Áo bẩn quá.", "옷이 너무 더러워요.", "dơ", "sạch", "common", "dirty; unclean; filthy"],
+["dơ", "더럽다 (남부)", "형용사", "저", "Áo tôi dơ quá.", "옷이 너무 더러워요.", "bẩn", "sạch", "south", "dirty; unclean"],
+["ồn ào", "시끄럽다", "형용사", "온 아오", "Ở đây ồn ào quá.", "여기 너무 시끄러워요.", "", "yên tĩnh", "common", "noisy, rowdy"],
+["yên tĩnh", "조용하다", "형용사", "이엔 띵", "Ở đây yên tĩnh quá.", "여기 아주 조용해요.", "", "ồn ào", "common", "quiet, peaceful"],
+["bận", "바쁘다", "형용사 · 동사", "번", "Tôi bận hôm nay.", "오늘 바빠요.", "", "rảnh", "common", ""],
+["rảnh", "한가하다 · 시간이 있다", "형용사", "란", "Tôi rảnh vào chiều nay.", "오늘 오후 한가해요.", "", "bận", "common", "free; unoccupied; not busy"],
+["sớm", "이르다 · 일찍", "부사 · 형용사", "솜", "Tôi đến sớm quá.", "너무 일찍 왔어요.", "", "muộn", "common", "early"],
+["muộn", "늦다", "형용사 · 부사", "무온", "Tôi đến muộn rồi.", "늦었어요.", "trễ", "sớm", "common", ""],
+["trễ", "늦다 (남부에서 선호)", "형용사 · 부사", "쩨", "Tôi đến trễ rồi.", "늦게 도착했어요.", "muộn", "sớm", "south", "late; tardy"],
+["quan trọng", "중요하다", "형용사", "꽌 쫑", "Sức khỏe quan trọng nhất.", "건강이 가장 중요해요.", "cần thiết", "bình thường", "common", "important; significant"],
+["cần thiết", "필요하다", "형용사", "껀 띠엣", "Nước cần thiết cho cuộc sống.", "물은 삶에 필요해요.", "quan trọng", "", "common", "necessary; essential, urgent need, urgent necessity"],
+["đơn giản", "간단하다", "형용사", "돈 자안", "Bài này đơn giản quá.", "이 문제 너무 간단해요.", "dễ", "phức tạp,rắc rối", "common", ""],
+["phức tạp", "복잡하다", "형용사", "푹 탑", "Vấn đề này phức tạp quá.", "이 문제는 너무 복잡해요.", "rắc rối,khó", "đơn giản,dễ", "common", "complicated, complex, intricate"],
+["rõ ràng", "분명하다 · 명확하다", "형용사", "로 랑", "Anh ấy nói rõ ràng quá.", "그는 아주 분명하게 말해요.", "", "mơ hồ", "common", "clear, obvious, evident"],
+["mơ hồ", "모호하다 · 애매하다", "형용사", "머 호", "Câu này mơ hồ quá.", "이 문장 너무 애매해요.", "", "rõ ràng", "common", "dim, vague, ambiguous"],
+["hợp lý", "합리적이다 · 타당하다", "형용사", "헙 리", "Giá này hợp lý.", "이 가격은 합리적이에요.", "", "vô lý", "common", ""],
+["vô lý", "터무니없다 · 이치에 맞지 않다", "형용사", "보 리", "Ý kiến đó vô lý quá.", "그 의견 너무 터무니없어요.", "", "hợp lý", "common", ""],
+["an toàn", "안전하다", "형용사", "안 또안", "Ở đây an toàn quá.", "여기 아주 안전해요.", "", "nguy hiểm", "common", "safe"],
+["nguy hiểm", "위험하다", "형용사", "응우이 히엠", "Việc này nguy hiểm quá.", "이 일은 너무 위험해요.", "", "an toàn", "common", "dangerous; hazardous"],
+["tiện lợi", "편리하다", "형용사", "띠엔 러이", "Ứng dụng này tiện lợi quá.", "이 앱 너무 편리해요.", "thoải mái", "bất tiện", "common", "convenient, handy"],
+["bất tiện", "불편하다", "형용사", "밧 띠엔", "Ở đây bất tiện quá.", "여기 너무 불편해요.", "phiền phức,khó chịu", "tiện lợi,thoải mái", "common", "inconvenient"],
+["chăm chỉ", "부지런하다", "형용사", "쩜 찌", "Anh ấy chăm chỉ lắm.", "그는 아주 부지런해요.", "siêng năng", "lười biếng", "common", "hard-working; industrious; laborious"],
+["siêng năng", "부지런하다 · 열심히 하다", "형용사", "씨엥 낭", "Cô ấy siêng năng lắm.", "그녀는 아주 부지런해요.", "chăm chỉ", "lười biếng", "common", ""],
+["lười biếng", "게으르다", "형용사", "르어이 비엥", "Đừng lười biếng nữa.", "더 이상 게으르지 마세요.", "", "chăm chỉ", "common", "lazy; slack; idle"],
+["thân thiện", "친근하다 · 다정하다", "형용사", "턴 띠엔", "Cô ấy rất thân thiện.", "그녀는 아주 친근해요.", "", "lạnh nhạt", "common", "friendly; amicable"],
+["lạnh nhạt", "냉담하다", "형용사", "란 냐트", "Anh ấy lạnh nhạt với tôi.", "그는 나에게 냉담해요.", "", "thân thiện", "common", "cold, apathetic, indifferent"],
+["thân thiết", "친밀하다", "형용사", "턴 띠엣", "Hai người thân thiết lắm.", "두 사람은 아주 친밀해요.", "", "xa lạ", "common", "close; familiar; dear (to one's heart)"],
+["xa lạ", "낯설다", "형용사", "싸 라", "Anh ấy xa lạ với tôi.", "그는 나에게 아직 낯설어요.", "", "thân thiết", "common", "strange; unfamiliar; unknown; foreign"],
+["tin tưởng", "신뢰하다 · 믿다", "동사", "띤 뜨엉", "Tôi tin tưởng bạn.", "당신을 믿어요.", "", "nghi ngờ", "common", ""],
+["nghi ngờ", "의심하다", "동사", "응이 응어", "Tôi nghi ngờ điều đó.", "그걸 의심해요.", "", "tin tưởng", "common", "to doubt; to suspect"],
+["tôn trọng", "존중하다", "동사", "톤 쫑", "Tôi tôn trọng bạn.", "당신을 존중해요.", "", "khinh thường", "common", "to respect; to honour; to revere"],
+["khinh thường", "경멸하다 · 무시하다", "동사", "낀 트엉", "Đừng khinh thường người khác.", "다른 사람을 무시하지 마세요.", "", "tôn trọng", "common", "to feel contempt for; to despise; to make light of"],
+["đồng ý", "동의하다", "동사", "동 이", "Tôi đồng ý với bạn.", "당신에게 동의해요.", "chấp nhận", "phản đối,từ chối", "common", "to agree, to consent"],
+["phản đối", "반대하다", "동사", "판 도이", "Tôi phản đối kế hoạch này.", "이 계획에 반대해요.", "từ chối", "đồng ý,chấp nhận", "common", "to oppose; to object"],
+["chấp nhận", "받아들이다", "동사", "쩝 녠", "Tôi chấp nhận kết quả.", "결과를 받아들여요.", "đồng ý", "từ chối,phản đối", "common", "to accept; to approve; to admit"],
+["từ chối", "거절하다", "동사", "뜨 조이", "Anh ta từ chối tôi.", "그가 저를 거절했어요.", "", "chấp nhận,đồng ý", "common", ""],
+["bắt đầu", "시작하다", "동사", "밧 다우", "Chúng ta bắt đầu nhé.", "우리 시작해요.", "", "kết thúc", "common", "to begin; to start"],
+["kết thúc", "끝나다 · 마치다", "동사", "껫 툭", "Buổi họp kết thúc rồi.", "회의가 끝났어요.", "dừng lại", "bắt đầu", "common", "end (extreme part)"],
+["tiếp tục", "계속하다", "동사", "띠엣 툭", "Hãy tiếp tục đi.", "계속 가세요.", "", "dừng lại", "common", "to continue; to keep on"],
+["dừng lại", "멈추다 · 그만하다", "동사", "증 라이", "Xe dừng lại ở đây.", "차가 여기 멈춰요.", "kết thúc", "tiếp tục,bắt đầu", "common", "to stop; to cease moving"],
+["tăng", "늘다 · 증가하다", "동사", "땅", "Giá tăng rồi.", "가격이 올랐어요.", "", "giảm", "common", ""],
+["giảm", "줄다 · 떨어지다", "동사", "자암", "Giá giảm rồi.", "가격이 떨어졌어요.", "", "tăng", "common", "to decrease"],
+["tiết kiệm", "절약하다", "동사", "띠엣 끼엠", "Tôi tiết kiệm tiền.", "돈을 절약해요.", "", "lãng phí", "common", "to economize"],
+["lãng phí", "낭비하다", "동사", "랑 피", "Đừng lãng phí thời gian.", "시간을 낭비하지 마세요.", "", "tiết kiệm", "common", "to waste; to squander"],
+["cố gắng", "노력하다", "동사", "꼬 깡", "Hãy cố gắng lên.", "노력해 봐요.", "chăm chỉ", "bỏ cuộc,lười biếng", "common", "to try, to attempt"],
+["bỏ cuộc", "포기하다", "동사", "보 꾸옥", "Đừng bỏ cuộc nhé.", "포기하지 마세요.", "", "cố gắng,tiếp tục", "common", "to give up; to quit"],
+["giúp đỡ", "돕다", "동사", "줍 도", "Cảm ơn bạn giúp đỡ tôi.", "도와줘서 고마워요.", "", "làm phiền", "common", "to help, to aid, to assist"],
+["làm phiền", "방해하다 · 폐를 끼치다", "동사", "람 피엔", "Xin lỗi vì làm phiền bạn.", "방해해서 죄송해요.", "", "giúp đỡ", "common", "to annoy; to bother; to disturb"],
+["giải thích", "설명하다", "동사", "자이 틱", "Anh có thể giải thích không?", "설명해 줄 수 있어요?", "", "", "common", "to explain; to explicate"],
+["tìm", "찾다", "동사", "띰", "Tôi tìm chìa khóa.", "열쇠를 찾고 있어요.", "", "mất", "common", "to search, to seek, to look for"],
+["mất", "잃다 · 없어지다", "동사", "맛", "Tôi mất điện thoại rồi.", "휴대폰을 잃어버렸어요.", "", "còn,tìm,giữ", "common", "to lose something"],
+["còn", "아직 · 남아 있다", "부사 · 동사", "꼰", "Tôi còn tiền.", "돈이 아직 남아 있어요.", "", "mất", "common", "to remain; to be left; to still have or exist"],
+["giữ", "지키다 · 보관하다", "동사", "지우", "Tôi giữ điện thoại cẩn thận.", "휴대폰을 조심해서 보관해요.", "", "vứt bỏ,mất", "common", "to keep; to hold and maintain as one's own"],
+["vứt bỏ", "버리다", "동사", "붓 보", "Đừng vứt bỏ đồ này.", "이 물건을 버리지 마세요.", "", "giữ", "common", "to throw away; to discard"],
+["gửi", "보내다", "동사", "그이", "Tôi gửi email rồi.", "이메일을 보냈어요.", "", "nhận", "common", "to send"],
+["nhận", "받다", "동사", "년", "Tôi nhận được quà rồi.", "선물을 받았어요.", "", "gửi", "common", ""],
+["mua", "사다", "동사", "무아", "Tôi mua cái này rồi.", "이걸 샀어요.", "sắm", "bán", "common", ""],
+["sắm", "사다 · 장만하다", "동사", "쌈", "Tôi sắm một chiếc xe mới.", "새 차 한 대를 장만했어요.", "mua", "bán", "common", "to buy (something special)"],
+["bán", "팔다", "동사", "반", "Anh ấy bán xe rồi.", "그가 차를 팔았어요.", "", "mua", "common", ""],
+["mở", "열다", "동사", "머", "Cửa mở rồi.", "문이 열렸어요.", "", "đóng", "common", "to open, be open"],
+["đóng", "닫다", "동사", "동", "Cửa đóng rồi.", "문이 닫혔어요.", "", "mở", "common", "to shut tight"],
+["đi", "가다", "동사", "디", "Tôi đi học mỗi ngày.", "매일 학교에 가요.", "", "đến", "common", "to go"],
+["đến", "오다 · 도착하다", "동사", "덴", "Khi nào anh đến?", "언제 와요?", "tới", "đi", "common", "to arrive, to come"],
+["tới", "오다 · 도착하다 · ~까지", "동사", "떠이", "Khi nào bạn tới?", "언제 와요?", "đến", "đi", "common", "to"],
+["nói", "말하다", "동사", "노이", "Anh ấy nói tiếng Việt.", "그는 베트남어를 말해요.", "", "im lặng", "common", "to speak, to talk, to say, to tell"],
+["im lặng", "침묵하다 · 조용히 있다", "동사 · 형용사", "임 랑", "Hãy im lặng một chút.", "잠시 조용히 해요.", "yên tĩnh", "nói", "common", "to be silent; to be quiet"],
+["nghe", "듣다", "동사", "응어", "Tôi nghe rõ rồi.", "잘 들려요.", "", "", "common", "to hear"],
+["hiểu", "이해하다 · 알아듣다", "동사", "히에우", "Tôi hiểu rồi.", "이해했어요.", "biết", "hiểu nhầm", "common", "to understand, to know"],
+["hiểu nhầm", "오해하다", "동사", "히에우 념", "Chắc bạn hiểu nhầm rồi.", "오해한 것 같아요.", "", "hiểu", "common", ""],
+["biết", "알다", "동사", "비엣", "Tôi biết bạn ở đây.", "당신이 여기 있는 걸 알아요.", "hiểu", "", "common", "to know; to be aware of"],
+["học", "배우다 · 공부하다", "동사", "혹", "Tôi học tiếng Việt mỗi ngày.", "매일 베트남어를 공부해요.", "", "dạy", "common", "to study; to learn"],
+["dạy", "가르치다", "동사", "자이", "Cô ấy dạy tiếng Hàn Quốc.", "그녀는 한국어를 가르쳐요.", "", "học", "common", "to teach, to train"],
+["đợi", "기다리다", "동사", "도이", "Tôi đợi bạn ở đây.", "여기서 당신을 기다려요.", "", "", "common", "to wait for, to await"],
+["chuẩn bị", "준비하다", "동사", "쩐 비", "Tôi chuẩn bị bài trước khi đi học.", "학교 가기 전에 숙제를 준비해요.", "", "", "common", "to prepare"],
+["quyết định", "결정하다", "동사", "꾸옛 딘", "Tôi quyết định rồi.", "결정했어요.", "chọn", "", "common", "to decide"],
+["chọn", "선택하다", "동사", "쫀", "Tôi chọn cái này.", "이걸 선택해요.", "quyết định", "", "common", ""],
+["thay đổi", "바꾸다 · 변하다", "동사", "타이 도이", "Tôi thay đổi kế hoạch.", "계획을 바꿨어요.", "", "giữ", "common", "to change, to alter, to modify"],
+["ngủ", "자다", "동사", "응우", "Tôi ngủ sớm hôm nay.", "오늘 일찍 자요.", "nghỉ ngơi", "", "common", "to sleep"],
+["nghỉ ngơi", "휴식하다", "동사", "응이 응어이", "Tôi cần nghỉ ngơi.", "쉬어야 해요.", "thư giãn,ngủ", "căng thẳng", "common", "to rest"],
+["bình tĩnh", "침착하다", "형용사", "빙 띵", "Hãy bình tĩnh lại.", "침착해요.", "yên tâm", "căng thẳng,lo lắng", "common", "calm; composed"],
+["tự tin", "자신 있다", "동사 · 형용사", "뜨 띤", "Tôi rất tự tin.", "저는 자신 있어요.", "", "sợ,xấu hổ,lo lắng", "common", "to be self-confident"],
+["đặc biệt", "특별하다", "형용사", "닥 비엣", "Hôm nay đặc biệt quá.", "오늘이 너무 특별해요.", "", "bình thường", "common", "special; unusual"],
+["bình thường", "평범하다 · 보통이다", "형용사", "빙 트엉", "Mọi chuyện bình thường.", "모든 일이 평범해요.", "", "đặc biệt", "common", "normal; ordinary; usual"],
+["phiền phức", "성가시다 · 귀찮다", "형용사", "피엔 푹", "Thủ tục này phiền phức quá.", "이 절차 너무 성가셔요.", "rắc rối,bất tiện,khó chịu", "tiện lợi,đơn giản", "common", "tiresomely or annoyingly complicated"],
+["rắc rối", "번거롭다 · 복잡하다", "형용사", "락 로이", "Việc này rắc rối quá.", "이 일은 너무 번거로워요.", "phiền phức,phức tạp", "đơn giản", "common", "complicated; complex; intricate; troublesome"],
+["lợn", "돼지 (북부)", "명사", "런", "Nhà tôi nuôi lợn.", "우리 집은 돼지를 키워요.", "heo", "", "north", "pig, swine"],
+["ngô", "옥수수 (북부)", "명사", "응오", "Tôi thích ăn ngô luộc.", "옥수수 찐 것을 좋아해요.", "bắp", "", "north", "corn, maize"],
+["quả", "과일·열매의 단위사 (북부)", "명사 · 단위사", "꾸아", "Tôi ăn một quả táo.", "사과 하나를 먹어요.", "trái", "", "north", ""],
+["tớ", "나 (북부, 친구 사이)", "대명사", "떠", "Tớ thích học tiếng Việt.", "나는 베트남어 배우는 걸 좋아해요.", "tui", "", "north", "a servant"],
+["cậu", "너 (북부, 친구 사이)", "대명사", "꺼우", "Cậu có khỏe không?", "너 건강하니?", "", "", "north", "a"],
+["dĩa", "접시 (북부 표기)", "명사", "지아", "Cái dĩa này đẹp quá.", "이 접시가 예뻐요.", "đĩa", "", "north", ""],
+["heo", "돼지 (남부)", "명사", "헤오", "Nhà tôi nuôi heo.", "우리 집은 돼지를 키워요.", "lợn", "", "south", "pig"],
+["bắp", "옥수수 (남부)", "명사", "밥", "Tôi thích ăn bắp luộc.", "옥수수 찐 것을 좋아해요.", "ngô", "", "south", "blossom, inflorescence"],
+["trái", "과일·열매의 단위사 (남부)", "명사 · 단위사", "짜이", "Tôi ăn một trái táo.", "사과 하나를 먹어요.", "quả", "", "south", ""],
+["lẹ", "빠르게 (남부)", "부사 · 형용사", "래", "Hãy đi lẹ lên nào.", "서둘러 가요.", "nhanh", "chậm", "south", "fast; quick; swift"],
+["tui", "나 (남부 구어)", "대명사", "뚜이", "Tui thích học tiếng Việt.", "나는 베트남어 배우는 걸 좋아해요.", "tớ", "", "south", ""],
+["mày", "너 (남부 구어, 반말)", "대명사", "마이", "Mày đi đâu đấy?", "너 어디 가니?", "", "", "south", ""],
+["đĩa", "접시", "명사", "디아", "Cái đĩa này đẹp quá.", "이 접시가 예뻐요.", "dĩa", "", "common", "a plate, a dish, a saucer, etc."]
 ];
 
 function normalize(str){
@@ -745,7 +746,8 @@ function esc(s){
 
 const WORDS = WORDS_RAW.map(function(a){
   return {vi:a[0], ko:a[1], pos:a[2], pron:a[3], ex:a[4], exKo:a[5],
-          synRaw:splitList(a[6]), antRaw:splitList(a[7]), region:a[8] || "common"};
+          synRaw:splitList(a[6]), antRaw:splitList(a[7]), region:a[8] || "common",
+          en: (a[9] || "")};
 });
 const byExact = new Map();
 WORDS.forEach(function(w){ byExact.set(w.vi, w); });
@@ -777,6 +779,9 @@ function scoreWord(w, q){
   if(vi === q) s = Math.max(s, 100);
   else if(vi.startsWith(q)) s = Math.max(s, 82);
   else if(vi.includes(q)) s = Math.max(s, 64);
+  const enNorm = normalize(w.en || "");
+  if(enNorm && enNorm === q) s = Math.max(s, 92);
+  else if(enNorm && q.length >= 3 && enNorm.indexOf(q) >= 0) s = Math.max(s, 70);
   const toks = ko.split(/[^a-z0-9\uac00-\ud7a3]+/).filter(Boolean);
   if(toks.indexOf(q) >= 0) s = Math.max(s, 94);
   else if(toks.some(function(t){ return t.length >= 2 && t.indexOf(q) === 0; })) s = Math.max(s, 76);
@@ -815,15 +820,257 @@ const onlineCache = new Map();
 let onlineResult = null;
 const ONLINE_WORDS_KEY = "vietlink:onlineWords:v1";
 const ONLINE_SEED_RAW = [
-["cơm","밥","명사"],["phở","쌀국수","명사"],["trà","차 (음료)","명사"],["cà phê","커피","명사"],["sữa","우유","명사"],["đường","설탕 · 길(도로)","명사"],["muối","소금","명사"],["thịt","고기","명사"],["cá","생선 · 물고기","명사"],["gà","닭","명사"],["rau","채소","명사"],["táo","사과","명사"],["chuối","바나나","명사"],["cam","귤 · 오렌지","명사"],["xoài","망고","명사"],["trứng","달걀","명사"],["gạo","쌀 (익히기 전)","명사"],["mì","국수 (밀가루 면)","명사"],["bún","쌀국수 면","명사"],["bánh","떡 · 빵 · 과자","명사"],["kẹo","사탕","명사"],["kem","아이스크림 · 크림","명사"],["bia","맥주","명사"],["rượu","술","명사"],["đậu","콩","명사"],["dứa","파인애플 (북부)","명사","north"],
-["đầu","머리","명사"],["tay","손 · 팔","명사"],["chân","다리 · 발","명사"],["mắt","눈","명사"],["mũi","코","명사"],["miệng","입","명사"],["tai","귀","명사"],["tóc","머리카락","명사"],["mặt","얼굴","명사"],["tim","심장","명사"],["máu","피 · 혈액","명사"],["răng","이 · 치아","명사"],["người","사람","명사"],["bạn","친구","명사"],["con","아이 · 자식","명사"],["mẹ","어머니","명사"],["ông","할아버지 · 노인 남성","명사"],["bà","할머니 · 노인 여성","명사"],["anh","형 (남성)","명사"],["chị","언니 · 누나","명사"],["em","동생","명사"],["cô","고모 · 젊은 여성","명사"],["chú","작은아버지 · 아저씨","명사"],["cháu","조카 · 손자","명사"],["vợ","아내","명사"],["chồng","남편","명사"],
-["nhà","집","명사"],["phòng","방","명사"],["cửa","문 · 창문","명사"],["bàn","테이블 · 책상","명사"],["ghế","의자","명사"],["giường","침대","명사"],["tủ","장 · 수납장","명사"],["đèn","등 · 빛","명사"],["bếp","부엌 · 조리대","명사"],["vườn","정원","명사"],["chợ","시장","명사"],["trường","학교","명사"],["lớp","반 · 학급","명사"],["phố","거리","명사"],["cầu","다리","명사"],["sông","강","명사"],["biển","바다","명사"],["núi","산","명사"],["rừng","숲","명사"],["làng","마을","명사"],
-["ăn","먹다","동사"],["uống","마시다","동사"],["dậy","일어나다","동사"],["tắm","씻다 · 목욕하다","동사"],["mặc","입다 (옷을)","동사"],["nấu","요리하다 · 끓이다","동사"],["rửa","씻다 (물건을)","동사"],["giặt","빨래하다 · 세탁하다","동사"],["trả","갚다 · 돌려주다","동사"],["mượn","빌리다","동사"],["gọi","부르다 · 전화하다","동사"],["nhắn","메시지를 보내다","동사"],["xem","보다 · 시청하다","동사"],["đọc","읽다","동사"],["viết","쓰다","동사"],["kể","이야기하다","동사"],["hỏi","묻다","동사"],["cười","웃다","동사"],["khóc","울다","동사"],["chạy","달리다","동사"],["nhảy","뛰다 · 점프하다","동사"],
-["chó","개","명사"],["mèo","고양이","명사"],["chim","새","명사"],["vịt","오리","명사"],["bò","소 · 쇠고기","명사"],["ngựa","말","명사"],["hoa","꽃","명사"],["cây","나무 · 식물","명사"],["lá","잎","명사"],["đất","땅 · 흙","명사"],["mưa","비","명사"],["nắng","햇빛 · 맑음","명사"],["gió","바람","명사"],["trời","하늘 · 날씨","명사"],
-["giận","화나다 · 성내다","동사"],["ngạc nhiên","놀란 · 의외의","형용사"],["khỏe","건강하다","형용사"],["bệnh","병 · 질병","명사"],["thuốc","약","명사"],["tiền","돈","명사"],["giá","가격","명사"],["sáng","아침 · 밝은","명사 · 형용사"],["tối","어둡다 · 저녁","형용사 · 명사"],["đêm","밤","명사"],["chiều","오후","명사"],["trưa","정오 · 점심 무렵","명사"],["tuần","주 · 일주일","명사"],["tháng","달 · 개월","명사"],["năm","해 · 연도","명사"],["giờ","시간 · 시","명사"],["phút","분 (시간 단위)","명사"],["hôm nay","오늘","부사"],["ngày mai","내일","부사"],["hôm qua","어제","부사"],["hy vọng","희망","명사"],["cô đơn","외로운","형용사"],["qua","지나가다 · 통과하다","동사"]
+["cơm", "밥", "명사", "cooked non-glutinous rice"],
+["phở", "쌀국수", "명사", ""],
+["trà", "차 (음료)", "명사", ""],
+["cà phê", "커피", "명사", "coffee"],
+["sữa", "우유", "명사", ""],
+["đường", "설탕 · 길(도로)", "명사", ""],
+["muối", "소금", "명사", "common salt"],
+["thịt", "고기", "명사", "human or animal flesh, especially meat, but mostly except fish and shellfish"],
+["cá", "생선 · 물고기", "명사", ""],
+["gà", "닭", "명사", "chicken"],
+["rau", "채소", "명사", "leafy greens, leaf vegetable or culinary herb"],
+["táo", "사과", "명사", ""],
+["chuối", "바나나", "명사", ""],
+["cam", "귤 · 오렌지", "명사", ""],
+["xoài", "망고", "명사", "mango"],
+["trứng", "달걀", "명사", "egg"],
+["gạo", "쌀 (익히기 전)", "명사", ""],
+["mì", "국수 (밀가루 면)", "명사", "noodle made of wheat flour"],
+["bún", "쌀국수 면", "명사", "rice vermicelli"],
+["bánh", "떡 · 빵 · 과자", "명사", ""],
+["kẹo", "사탕", "명사", ""],
+["kem", "아이스크림 · 크림", "명사", "cream"],
+["bia", "맥주", "명사", ""],
+["rượu", "술", "명사", "liquor"],
+["đậu", "콩", "명사", ""],
+["dứa", "파인애플 (북부)", "명사", "pandan", "north"],
+["đầu", "머리", "명사", "head"],
+["tay", "손 · 팔", "명사", "hand"],
+["chân", "다리 · 발", "명사", ""],
+["mắt", "눈", "명사", "eye"],
+["mũi", "코", "명사", "nose"],
+["miệng", "입", "명사", "mouth"],
+["tai", "귀", "명사", ""],
+["tóc", "머리카락", "명사", "headhair"],
+["mặt", "얼굴", "명사", "face"],
+["tim", "심장", "명사", "a heart"],
+["máu", "피 · 혈액", "명사", "blood"],
+["răng", "이 · 치아", "명사", ""],
+["người", "사람", "명사", "person; people"],
+["bạn", "친구", "명사", ""],
+["con", "아이 · 자식", "명사", "child"],
+["mẹ", "어머니", "명사", "mother"],
+["ông", "할아버지 · 노인 남성", "명사", ", old or young"],
+["bà", "할머니 · 노인 여성", "명사", "a grandmother"],
+["anh", "형 (남성)", "명사", ""],
+["chị", "언니 · 누나", "명사", "an elder sister"],
+["em", "동생", "명사", "younger sibling"],
+["cô", "고모 · 젊은 여성", "명사", ""],
+["chú", "작은아버지 · 아저씨", "명사", ""],
+["cháu", "조카 · 손자", "명사", "grandchild"],
+["vợ", "아내", "명사", "wife"],
+["chồng", "남편", "명사", ""],
+["nhà", "집", "명사", "house; home; dwelling"],
+["phòng", "방", "명사", ""],
+["cửa", "문 · 창문", "명사", "door or window"],
+["bàn", "테이블 · 책상", "명사", ""],
+["ghế", "의자", "명사", "seat"],
+["giường", "침대", "명사", ""],
+["tủ", "장 · 수납장", "명사", ""],
+["đèn", "등 · 빛", "명사", "a light"],
+["bếp", "부엌 · 조리대", "명사", "stove, cooker"],
+["vườn", "정원", "명사", "garden"],
+["chợ", "시장", "명사", "a market"],
+["trường", "학교", "명사", ""],
+["lớp", "반 · 학급", "명사", "a layer"],
+["phố", "거리", "명사", ""],
+["cầu", "다리", "명사", ""],
+["sông", "강", "명사", "river"],
+["biển", "바다", "명사", ""],
+["núi", "산", "명사", "a mountain"],
+["rừng", "숲", "명사", "forest"],
+["làng", "마을", "명사", "village"],
+["ăn", "먹다", "동사", "to eat"],
+["uống", "마시다", "동사", "to drink"],
+["dậy", "일어나다", "동사", ""],
+["tắm", "씻다 · 목욕하다", "동사", "to wash a live body, usually your own; to bathe, to shower, etc."],
+["mặc", "입다 (옷을)", "동사", ""],
+["nấu", "요리하다 · 끓이다", "동사", "to cook"],
+["rửa", "씻다 (물건을)", "동사", "to wash something non-fabric and non-rice"],
+["giặt", "빨래하다 · 세탁하다", "동사", "to wash ( )"],
+["trả", "갚다 · 돌려주다", "동사", ""],
+["mượn", "빌리다", "동사", "to borrow"],
+["gọi", "부르다 · 전화하다", "동사", "to call or hail"],
+["nhắn", "메시지를 보내다", "동사", "to send word; to leave a message"],
+["xem", "보다 · 시청하다", "동사", "to see; to look at; to watch; to read"],
+["đọc", "읽다", "동사", "to read, to pronounce"],
+["viết", "쓰다", "동사", "to write"],
+["kể", "이야기하다", "동사", "to tell"],
+["hỏi", "묻다", "동사", "to ask (request an answer)"],
+["cười", "웃다", "동사", "smile"],
+["khóc", "울다", "동사", "to cry, to weep"],
+["chạy", "달리다", "동사", "to run"],
+["nhảy", "뛰다 · 점프하다", "동사", "to jump, to leap, to dive"],
+["chó", "개", "명사", "dog"],
+["mèo", "고양이", "명사", "cat"],
+["chim", "새", "명사", ""],
+["vịt", "오리", "명사", ""],
+["bò", "소 · 쇠고기", "명사", ""],
+["ngựa", "말", "명사", ""],
+["hoa", "꽃", "명사", ""],
+["cây", "나무 · 식물", "명사", ""],
+["lá", "잎", "명사", ""],
+["đất", "땅 · 흙", "명사", ""],
+["mưa", "비", "명사", ""],
+["nắng", "햇빛 · 맑음", "명사", ""],
+["gió", "바람", "명사", ""],
+["trời", "하늘 · 날씨", "명사", ""],
+["giận", "화나다 · 성내다", "동사", ""],
+["ngạc nhiên", "놀란 · 의외의", "형용사", ""],
+["khỏe", "건강하다", "형용사", ""],
+["bệnh", "병 · 질병", "명사", ""],
+["thuốc", "약", "명사", ""],
+["tiền", "돈", "명사", ""],
+["giá", "가격", "명사", ""],
+["sáng", "아침 · 밝은", "명사 · 형용사", ""],
+["tối", "어둡다 · 저녁", "형용사 · 명사", ""],
+["đêm", "밤", "명사", ""],
+["chiều", "오후", "명사", ""],
+["trưa", "정오 · 점심 무렵", "명사", ""],
+["tuần", "주 · 일주일", "명사", ""],
+["tháng", "달 · 개월", "명사", ""],
+["năm", "해 · 연도", "명사", ""],
+["giờ", "시간 · 시", "명사", ""],
+["phút", "분 (시간 단위)", "명사", ""],
+["hôm nay", "오늘", "부사", ""],
+["ngày mai", "내일", "부사", ""],
+["hôm qua", "어제", "부사", ""],
+["hy vọng", "희망", "명사", ""],
+["cô đơn", "외로운", "형용사", ""],
+["qua", "지나가다 · 통과하다", "동사", ""]
 ];
 const ADVANCED_SEED_RAW = [
-["thành tựu","성취","명사"],["giải pháp","해결책","명사"],["biện pháp","조치 · 방법","명사"],["quy định","규정하다","동사"],["chính sách","정책","명사"],["hiệu quả","효과","명사"],["chất lượng","품질","명사"],["môi trường","환경","명사"],["phát triển","발전하다","동사"],["kinh tế","경제","명사"],["xã hội","사회","명사"],["giáo dục","교육하다","동사"],["văn hóa","문화","명사"],["lịch sử","역사","명사"],["khoa học","과학","명사"],["công nghệ","기술","명사"],["thông tin","정보","명사"],["dữ liệu","데이터 · 자료","명사"],["nghiên cứu","연구하다","동사"],["phân tích","분석하다","동사"],["đánh giá","평가하다","동사"],["nhận xét","논평하다 · 평가하다","동사"],["quan điểm","관점","명사"],["lập trường","입장","명사"],["phương pháp","방법","명사"],["quá trình","과정","명사"],["hiện tượng","현상","명사"],["vấn đề","문제 · 쟁점","명사"],["giải quyết","해결하다","동사"],["xử lý","처리하다","동사"],["thành công","성공하다","동사"],["thất bại","실패하다","동사"],["cơ hội","기회","명사"],["thách thức","도전하다 · 도전 과제","동사 · 명사"],["khó khăn","어렵다 · 힘든","형용사"],["thuận lợi","유리하다 · 순조롭다","형용사"],["bất lợi","불리하다","형용사"],["tích cực","적극적이다","형용사"],["tiêu cực","부정적이다","형용사"],["chủ động","주도적이다","형용사"],["linh hoạt","유연하다","형용사"],["bền vững","지속 가능하다 · 공고하다","형용사"],["toàn diện","전면적이다","형용사"],["cụ thể","구체적이다","형용사"],["mâu thuẫn","모순 · 갈등","명사"],["xung đột","충돌하다","동사"],["hòa bình","평화","명사"],["ổn định","안정적이다","형용사"],["biến đổi","변하다","동사"],["thích ứng","적응하다","동사"],["ứng phó","대응하다","동사"],["khắc phục","극복하다","동사"],["cải thiện","개선하다","동사"],["nâng cao","향상시키다","동사"],["mở rộng","확대하다","동사"],["gia tăng","증가하다","동사"],["suy giảm","감소하다 · 쇠퇴하다","동사"],["duy trì","유지하다","동사"],["bảo tồn","보존하다","동사"],["khai thác","개발하다 · 활용하다","동사"],["vận dụng","활용하다 · 운용하다","동사"],["tận dụng","활용하다 · 최대한 이용하다","동사"],["phát huy","발휘하다","동사"],["thể hiện","표현하다 · 나타내다","동사"],["chứng minh","증명하다","동사"],["khẳng định","단언하다 · 긍정하다","동사"],["phủ định","부정하다","동사"],["giả định","가정","명사"],["suy luận","추론하다","동사"],["kết luận","결론짓다","동사"],["tổng kết","총괄 · 요약","명사"],["báo cáo","보고하다","동사"],["đề xuất","제안하다","동사"],["kiến nghị","건의하다","동사"],["phê bình","비판하다","동사"],["khen ngợi","칭찬하다","동사"],["tranh luận","논쟁하다 · 토론하다","동사"],["thỏa thuận","합의하다 · 합의","동사 · 명사"],["cam kết","약속하다 · 서약하다","동사"],["nghĩa vụ","의무","명사"],["trách nhiệm","책임","명사"],["quyền lợi","권익 · 권리","명사"],["lợi ích","이익","명사"],["thiệt hại","피해","명사"],["rủi ro","위험한","형용사"],["an ninh","안보 · 치안","명사"],["quốc phòng","국방","명사"],["đối ngoại","대외적인","형용사"],["hợp tác","협력하다","동사"],["hội nhập","통합하다 · 융화하다","동사"],["toàn cầu","전세계적인","형용사"],["khu vực","지역 · 구역","명사"],["địa phương","지방 · 지역","명사"],["cộng đồng","공동체","명사"],["dân tộc","민족","명사"],["bản sắc","정체성","명사"],["truyền thống","전통","명사"],["hiện đại","현대적인","형용사"],["cổ xưa","고대의","형용사"],["văn minh","문명 · 문명적인","명사 · 형용사"],["phát minh","발명하다","동사"],["sáng tạo","창조하다 · 창의적인","동사 · 형용사"],["khám phá","탐험하다 · 발견하다","동사"],["trải nghiệm","체험하다","동사"],["kiến thức","지식","명사"],["kỹ năng","기술 · 기능","명사"],["kinh nghiệm","경험","명사"],["trình độ","수준 · 정도","명사"],["khả năng","능력","명사"],["mức độ","정도 · 수준","명사"],["phạm vi","범위","명사"],["lĩnh vực","분야 · 영역","명사"],["xu hướng","추세 · 경향","명사"],["nguồn lực","자원 · 재원","명사"],["ngân sách","예산","명사"],["đầu tư","투자하다","동사"],["tăng trưởng","성장하다","동사"],["suy thoái","쇠퇴하다 · 침체하다","동사"],["thất nghiệp","실직하다","동사"]
+["thành tựu", "성취", "명사", "achievement"],
+["giải pháp", "해결책", "명사", "solution (to a problem)"],
+["biện pháp", "조치 · 방법", "명사", "method; measure"],
+["quy định", "규정하다", "동사", "to stipulate"],
+["chính sách", "정책", "명사", ""],
+["hiệu quả", "효과", "명사", "positive effect or result"],
+["chất lượng", "품질", "명사", "quality (as a degree of excellence)"],
+["môi trường", "환경", "명사", ""],
+["phát triển", "발전하다", "동사", "to develop, to expand"],
+["kinh tế", "경제", "명사", "economy"],
+["xã hội", "사회", "명사", "society"],
+["giáo dục", "교육하다", "동사", "to educate, to train"],
+["văn hóa", "문화", "명사", ""],
+["lịch sử", "역사", "명사", ""],
+["khoa học", "과학", "명사", "science"],
+["công nghệ", "기술", "명사", "technology"],
+["thông tin", "정보", "명사", "a piece of"],
+["dữ liệu", "데이터 · 자료", "명사", "data; information"],
+["nghiên cứu", "연구하다", "동사", ""],
+["phân tích", "분석하다", "동사", "to analyze"],
+["đánh giá", "평가하다", "동사", "to evaluate or estimate the price"],
+["nhận xét", "논평하다 · 평가하다", "동사", "to observe; to comment; to remark; to judge"],
+["quan điểm", "관점", "명사", "a stance"],
+["lập trường", "입장", "명사", "a stance"],
+["phương pháp", "방법", "명사", "method, way, system"],
+["quá trình", "과정", "명사", "process"],
+["hiện tượng", "현상", "명사", "a phenomenon"],
+["vấn đề", "문제 · 쟁점", "명사", "problem"],
+["giải quyết", "해결하다", "동사", "to resolve"],
+["xử lý", "처리하다", "동사", ""],
+["thành công", "성공하다", "동사", "to succeed"],
+["thất bại", "실패하다", "동사", "to fail; to be unsuccessful"],
+["cơ hội", "기회", "명사", "opportunistic"],
+["thách thức", "도전하다 · 도전 과제", "동사 · 명사", "to challenge; to defy"],
+["khó khăn", "어렵다 · 힘든", "형용사", "difficult, hard"],
+["thuận lợi", "유리하다 · 순조롭다", "형용사", "favourable; advantageous"],
+["bất lợi", "불리하다", "형용사", "disadvantageous; unfavourable"],
+["tích cực", "적극적이다", "형용사", ""],
+["tiêu cực", "부정적이다", "형용사", ""],
+["chủ động", "주도적이다", "형용사", "active or proactive"],
+["linh hoạt", "유연하다", "형용사", "flexible"],
+["bền vững", "지속 가능하다 · 공고하다", "형용사", "strong; firm; unshakeable; sustainable"],
+["toàn diện", "전면적이다", "형용사", "thorough; all-round"],
+["cụ thể", "구체적이다", "형용사", "specific; detailed"],
+["mâu thuẫn", "모순 · 갈등", "명사", "contradiction; conflict"],
+["xung đột", "충돌하다", "동사", "to conflict, to clash"],
+["hòa bình", "평화", "명사", ""],
+["ổn định", "안정적이다", "형용사", "stable; secure"],
+["biến đổi", "변하다", "동사", "to change; to fluctuate"],
+["thích ứng", "적응하다", "동사", "to adapt (to); to adjust (to); to accustom (to)"],
+["ứng phó", "대응하다", "동사", "to deal with; to cope with"],
+["khắc phục", "극복하다", "동사", "to overcome a weakness or shortcoming"],
+["cải thiện", "개선하다", "동사", "to improve; to better"],
+["nâng cao", "향상시키다", "동사", "to raise the level, to improve, to elevate"],
+["mở rộng", "확대하다", "동사", "to extend; to expand; to enlarge"],
+["gia tăng", "증가하다", "동사", "to increase"],
+["suy giảm", "감소하다 · 쇠퇴하다", "동사", "to decline; to decrease"],
+["duy trì", "유지하다", "동사", "to maintain, to support, to keep up, to uphold"],
+["bảo tồn", "보존하다", "동사", "to preserve; to conserve"],
+["khai thác", "개발하다 · 활용하다", "동사", "to exploit (resources, etc.); to make use of; to harness"],
+["vận dụng", "활용하다 · 운용하다", "동사", "to apply; to put into practice"],
+["tận dụng", "활용하다 · 최대한 이용하다", "동사", "to take full advantage of; to make the most of"],
+["phát huy", "발휘하다", "동사", "to bring into play; to promote; to develop"],
+["thể hiện", "표현하다 · 나타내다", "동사", "to show; to manifest itself; to reveal"],
+["chứng minh", "증명하다", "동사", "to prove"],
+["khẳng định", "단언하다 · 긍정하다", "동사", "to affirm; to confirm; to assert"],
+["phủ định", "부정하다", "동사", "to deny; to disclaim"],
+["giả định", "가정", "명사", "assumption"],
+["suy luận", "추론하다", "동사", "to deduce; to infer; to reason out"],
+["kết luận", "결론짓다", "동사", "to conclude"],
+["tổng kết", "총괄 · 요약", "명사", "summary"],
+["báo cáo", "보고하다", "동사", "to report, to inform"],
+["đề xuất", "제안하다", "동사", "to suggest; to put forward; to propose"],
+["kiến nghị", "건의하다", "동사", "to provide suggestions to the authority; to petition"],
+["phê bình", "비판하다", "동사", "to criticize"],
+["khen ngợi", "칭찬하다", "동사", "to praise, to laud"],
+["tranh luận", "논쟁하다 · 토론하다", "동사", "to debate; to argue"],
+["thỏa thuận", "합의하다 · 합의", "동사 · 명사", ""],
+["cam kết", "약속하다 · 서약하다", "동사", "to pledge (to); to commit (to)"],
+["nghĩa vụ", "의무", "명사", "duty; responsibility; obligation"],
+["trách nhiệm", "책임", "명사", "liability"],
+["quyền lợi", "권익 · 권리", "명사", "interests (of someone); rights"],
+["lợi ích", "이익", "명사", "benefit; interest"],
+["thiệt hại", "피해", "명사", "damage; loss"],
+["rủi ro", "위험한", "형용사", "risky; hazardous; unfortunate"],
+["an ninh", "안보 · 치안", "명사", "security"],
+["quốc phòng", "국방", "명사", "national defence"],
+["đối ngoại", "대외적인", "형용사", "to deal with foreign countries; foreign"],
+["hợp tác", "협력하다", "동사", "to be cooperative"],
+["hội nhập", "통합하다 · 융화하다", "동사", "to integrate (into); to assimilate (into)"],
+["toàn cầu", "전세계적인", "형용사", "whole world; entire world; globe"],
+["khu vực", "지역 · 구역", "명사", "zone; area"],
+["địa phương", "지방 · 지역", "명사", "region; area"],
+["cộng đồng", "공동체", "명사", "a"],
+["dân tộc", "민족", "명사", "ethnic group"],
+["bản sắc", "정체성", "명사", "identity; character"],
+["truyền thống", "전통", "명사", "tradition"],
+["hiện đại", "현대적인", "형용사", ""],
+["cổ xưa", "고대의", "형용사", "old (in time); ancient"],
+["văn minh", "문명 · 문명적인", "명사 · 형용사", "civilized"],
+["phát minh", "발명하다", "동사", ""],
+["sáng tạo", "창조하다 · 창의적인", "동사 · 형용사", ""],
+["khám phá", "탐험하다 · 발견하다", "동사", ""],
+["trải nghiệm", "체험하다", "동사", ""],
+["kiến thức", "지식", "명사", ""],
+["kỹ năng", "기술 · 기능", "명사", ""],
+["kinh nghiệm", "경험", "명사", ""],
+["trình độ", "수준 · 정도", "명사", ""],
+["khả năng", "능력", "명사", ""],
+["mức độ", "정도 · 수준", "명사", ""],
+["phạm vi", "범위", "명사", "range; scope; realm; extent"],
+["lĩnh vực", "분야 · 영역", "명사", "field; domain; sphere"],
+["xu hướng", "추세 · 경향", "명사", "tendency; trend"],
+["nguồn lực", "자원 · 재원", "명사", "resource"],
+["ngân sách", "예산", "명사", "budget"],
+["đầu tư", "투자하다", "동사", "to"],
+["tăng trưởng", "성장하다", "동사", "to grow; to develop"],
+["suy thoái", "쇠퇴하다 · 침체하다", "동사", "to decline; to regress; to retrograde"],
+["thất nghiệp", "실직하다", "동사", "to lose one's job; to become unemployed"]
 ];
 let onlineWords = [];
 try{
@@ -834,7 +1081,7 @@ try{
         vi:x.vi, ko:shortenGlossText(x.ko), pos:x.pos || "온라인 단어", pron:x.pron || "",
         ex:x.ex || "", exKo:x.exKo || "",
         synRaw:x.synVi || [], antRaw:x.antVi || [],
-        region: x.region || detectRegionText(x.ko),
+        region: x.region || detectRegionText(x.ko), en: x.en || "",
         synWords:[], antWords:[], isOnlineLearned:true
       };
     }).filter(function(w){ return w.vi && w.ko && !/[\uac00-\ud7a3]/.test(w.vi) && w.vi.length <= 40 && w.ko.split(/\s+/).filter(Boolean).length <= 9; });
@@ -853,7 +1100,7 @@ try{
       }
       const w = {
         vi:s[0], ko:s[1], pos:s[2] || "명사", pron:"", ex:"", exKo:"",
-        synRaw:[], antRaw:[], region:s[3] || "common",
+        synRaw:[], antRaw:[], region:s[4] || "common", en:s[3] || "",
         synWords:[], antWords:[], isOnlineSeed:true, adv:!!adv
       };
       onlineWords.push(w);
@@ -909,12 +1156,13 @@ function saveLearnedOnlineWord(pseudo){
     pron: pseudo.pron || "", ex: pseudo.ex || "", exKo: pseudo.exKo || "",
     synRaw: (info.synVi || []).slice(), antRaw: (info.antVi || []).slice(),
     region: pseudo.region || detectRegionText(pseudo.ko),
+    en: pseudo.en || ((pseudo.onlineData && pseudo.onlineData.enGlosses && pseudo.onlineData.enGlosses[0]) || ""),
     synWords: [], antWords: [], isOnlineLearned: true
   });
   if(onlineWords.length > 300) onlineWords = onlineWords.slice(onlineWords.length - 300);
   try{
     localStorage.setItem(ONLINE_WORDS_KEY, JSON.stringify(onlineWords.map(function(w){
-      return {vi:w.vi, ko:w.ko, pos:w.pos, pron:w.pron, ex:w.ex, exKo:w.exKo, synVi:w.synRaw || [], antVi:w.antRaw || [], region:w.region || "common"};
+      return {vi:w.vi, ko:w.ko, pos:w.pos, pron:w.pron, ex:w.ex, exKo:w.exKo, synVi:w.synRaw || [], antVi:w.antRaw || [], region:w.region || "common", en:w.en || ""};
     })));
   }catch(e){}
   refreshOnlineRefs();
@@ -1536,6 +1784,7 @@ function makePseudo(term, info, isKo){
     vi: vi, ko: ko, pos: mapPosLabel(info.posLabel), pron: "",
     ex: ex0 ? ex0.src : "", exKo: ex0 ? (ex0.transKo || "") : "",
     region: detectRegionText(ko + " " + ((info.viDefs || []).join(" "))),
+    en: ((info.enGlosses || [])[0] || ""),
     synWords: [], antWords: [], isOnline: true, onlineData: info, queryTerm: term
   };
 }
@@ -1812,7 +2061,7 @@ function renderResults(){
       '<span class="star-btn' + (isFav(w) ? " on" : "") + '" data-fav="' + esc(encodeURIComponent(w.vi)) + '" role="button" aria-label="즐겨찾기">★</span>' +
       '<span class="card-vi">' + esc(w.vi) + '</span>' +
       (w.pron ? '<span class="card-pron">/' + esc(w.pron) + '/</span>' : '') +
-      '<span class="card-ko" style="display:block">' + esc(shortenGlossText(w.ko)) + '</span>' +
+      '<span class="card-ko" style="display:block">' + esc(shortenGlossText(w.ko)) + (w.en ? '<br><span style="color:#8b978d;font-size:12.5px;font-weight:700">EN: ' + esc(shortenGlossText(w.en)) + "</span>" : "") + '</span>' +
       '<span class="rel-preview">' + relPreview(w) + '</span>' +
       (w.ex ? ('<span class="card-ex"><span class="ex-vi">“' + esc(w.ex) + '”</span>' + (w.exKo ? '<span class="ex-ko">' + esc(w.exKo) + "</span>" : "") + "</span>") : "") +
       '</button>';
@@ -1858,7 +2107,8 @@ function renderDetail(){
         '<button type="button" class="icon-btn' + (isFav(w) ? " on" : "") + '" data-fav="' + esc(encodeURIComponent(w.vi)) + '" aria-label="즐겨찾기">★</button>' +
       '</span></div>' +
     '<div class="detail-vi">' + esc(w.vi) + '</div>' +
-    '<div class="detail-ko">' + esc(shortenGlossText(w.ko)) + '</div>' +
+    '<div class="detail-ko">' + esc(shortenGlossText(w.ko)) + "</div>" +
+    (w.en ? '<div style="color:#66756a;font-size:14px;font-weight:750">English: ' + esc(shortenGlossText(w.en)) + "</div>" : "") +
     '<div class="speak-row">' +
       '<button type="button" class="speak-btn" data-action="speak">발음 듣기</button>' +
       '<button type="button" class="copy-btn" data-action="copy">단어 복사</button>' +
@@ -1918,7 +2168,7 @@ function renderSuggestions(){
   suggestionsEl.hidden = false;
   suggestionsEl.innerHTML = res.map(function(w){
     return '<button type="button" class="sugg" data-select="' + esc(encodeURIComponent(w.vi)) + '">' +
-      '<span class="vi">' + esc(w.vi) + '</span><span class="ko">' + esc(shortenGlossText(w.ko)) + '</span>' +
+      '<span class="vi">' + esc(w.vi) + '</span><span class="ko">' + esc(shortenGlossText(w.ko)) + (w.en ? ' · ' + esc(shortenGlossText(w.en)) : "") + '</span>' +
       '<span class="pos">' + esc(w.pos) + '</span></button>';
   }).join("") + onlineBtn;
 }
@@ -2123,6 +2373,12 @@ function shuffleArr(a){
   return arr;
 }
 function firstGloss(w){ return shortenGlossText((w.ko || "").split("·")[0].trim()); }
+function enGlossOf(w){ return ((w.en || "") + "").trim(); }
+function enShort(w){
+  const s = enGlossOf(w);
+  if(!s) return "";
+  return s.split(";")[0].trim();
+}
 function distractorCount(){
   if(quizDifficulty === "easy") return 2;
   if(quizDifficulty === "hard") return 4;
@@ -2155,6 +2411,7 @@ function pickDistractorWords(exclude, n, targetWord){
   return out;
 }
 function hintFor(w, mode){
+  if(mode === "enmeaning") return quizDifficulty === "easy" ? "한국어 뜻: " + firstGloss(w) : "";
   if(quizDifficulty !== "easy") return "";
   if(mode === "spelling") return "첫 글자: " + w.vi.slice(0, 1);
   if(mode === "cloze") return "뜻: " + firstGloss(w);
@@ -2216,6 +2473,19 @@ function makeQuestion(w, mode){
       choices: choices
     };
   }
+  if(mode === "enmeaning"){
+    const distr = pickDistractorWords(new Set([w]), distractorCount(), w);
+    const choices = shuffleArr([{label:enShort(w), correct:true}].concat(
+      distr.map(function(x){ return {label:enShort(x) || shortenGlossText(x.ko || x.vi || ""), correct:false}; })
+    ));
+    return {
+      word:w, mode:mode, input:false,
+      title: "영어 뜻을 고르세요",
+      mainHtml: esc(w.vi),
+      sub: pronPart + esc(w.pos), hint: hintFor(w, mode),
+      choices: choices
+    };
+  }
   if(mode === "spelling"){
     return {
       word:w, mode:mode, input:true, choices:[],
@@ -2268,6 +2538,7 @@ function buildQuestions(mode, count){
   }
   if(mode === "syn") pool = pool.filter(function(w){ return w.synWords.length > 0; });
   if(mode === "ant") pool = pool.filter(function(w){ return w.antWords.length > 0; });
+  if(mode === "enmeaning") pool = pool.filter(function(w){ return enGlossOf(w); });
   if(mode === "cloze") pool = pool.filter(function(w){ return hasBoundedWord(w.ex, w.vi); });
   pool = shuffleArr(pool).slice(0, Math.min(count, pool.length));
   return pool.map(function(w){ return makeQuestion(w, mode); });
